@@ -38,7 +38,9 @@ npm run serve
 | [cameras.js](cameras.js) | 双机外壳与镜头。侧机升降杆随高度伸缩，按原轨迹移动至台面左侧中线。 |
 | [fixture.js](fixture.js) | 带通槽的 2.20 × 0.55 模拟件、四个压紧机构、焊柱螺纹与提示环。 |
 | [tool.js](tool.js) | 中空套筒、握把、顶部旋钮、侧向小屏和红灯。 |
-| [operator.js](operator.js) | `OPERATOR` 可改站位、身形、工装配色和握持偏移；`pose` 根据工具位姿反算四肢与脚步。 |
+| [operator.js](operator.js) | `OPERATOR` 管理身形、站位、配色与握持偏移；`pose(st, t)` 按工具位置与倾角反算四肢。 |
+| [tailor.js](tailor.js)、[gloves.js](gloves.js) | 随肘膝弯曲的连续工装；围绕 36 mm 握把和台面分别生成两只手套。 |
+| [head-data.js](head-data.js) | 本地 MakeHuman hm08 头部几何。CC0 来源、处理说明及可选重建方法见 [NOTICE.md](NOTICE.md)。 |
 | [sequence.js](sequence.js) | 绝对时间驱动的抬起、移位、套入、掰检和归位轨迹。 |
 | [lighting.js](lighting.js) | 原车间环境、照明强度与阴影。 |
 | [main.js](main.js)、[index.html](index.html) | 分镜播放、原版判定面板与工具标注。 |

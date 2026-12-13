@@ -1,4 +1,7 @@
 import * as T from 'three';
+import {headPositions,headQuads} from './head-data.js';
+import {gloveMesh} from './gloves.js';
+import {tailor} from './tailor.js';
 
 // Original EP04 dimensions, in metres. The table ends at z=.85. The operator
 // faces -Z. The probe's local Y runs from its mouth to the top of the grip.
@@ -8,8 +11,8 @@ export const OPERATOR = {
   stanceZ: 1.098, stanceWidth: .305, hipY: .969, stride: .85,
   shoulderY: .495, shoulders: .395, upperArm: .318, forearm: .268,
   thigh: .438, shin: .425, gripY: .251, palmOffset: [.045, -.004, .061],
-  jacket: 0x294367, yoke: 0x1c2f51, trousers: 0x1f304b, seam: 0x405879,
-  glove: 0xc5cacf, palm: 0x525d6b, reflective: 0x97a5af,
+  jacket: 0x284764, yoke: 0x15283f, trousers: 0x20344a, seam: 0x4a6475,
+  glove: 0xc5cacf, palm: 0x606570, reflective: 0x97a5af,
 };
 
 const V=(...xyz)=>new T.Vector3(...xyz), UP=V(0,1,0);
@@ -96,8 +99,14 @@ function materials(c){
   const weave=new T.DataTexture(data,64,64,T.RGBAFormat);
   weave.wrapS=weave.wrapT=T.RepeatWrapping; weave.repeat.set(6,6);
   weave.generateMipmaps=true;weave.minFilter=T.LinearMipmapLinearFilter;weave.needsUpdate=true;
-  function cloth(col){const m=mat(col,.94);m.roughnessMap=weave;return m}
-  return {navy:cloth(c.jacket),deep:cloth(c.yoke),pants:cloth(c.trousers),
+  function cloth(col){
+    const m=mat(col,.92);
+    m.roughnessMap=weave;m.bumpMap=weave;m.bumpScale=.0018;
+    return m;
+  }
+  const textile=cloth(0xffffff);
+  textile.vertexColors=true;
+  return {textile,navy:cloth(c.jacket),deep:cloth(c.yoke),pants:cloth(c.trousers),
     seam:cloth(c.seam), tape:mat(c.reflective,.49,.15), glove:cloth(c.glove),
     rubber:mat(c.palm), sole:mat(0x171d25,.79),leather:mat(0x2b3036,.62),
     steel:mat(0x8f969c,.42,.65),skin:mat(0xaf7251),hair:mat(0x221e1b),
@@ -114,7 +123,7 @@ function jacket(g,m){
   ],.83,36);
   loft(g,m.deep,[[.427,.212,.138,0,-.010],[.473,.222,.128],[.496,.218,.116],
     [.52,.178,.103],[.543,.110,.081],[.554,.068,.064]],.42);
-  loft(g,m.deep,[[.516,.102,.094],[.55,.088,.080],[.578,.080,.071]],.25);
+  loft(g,m.deep,[[.516,.102,.094],[.55,.089,.081],[.576,.085,.079],[.585,.086,.08],[.588,.083,.077]],.25);
   loft(g,m.tape,[[.42,.214,.142,0,-.01],[.428,.214,.14,0,-.01]],.30);
   loft(g,m.deep,[[-.009,.169,.13],[.013,.181,.137],[.031,.183,.14]],.36);
   loft(g,m.seam,[[.03,.182,.14],[.033,.182,.14]],.36);
@@ -132,131 +141,73 @@ function jacket(g,m){
     cord(g,m.seam,.0018,[[s*.078,.542,.058],[s*.129,.51,.09],[s*.165,.465,.091],[s*.183,.427,.072]]);
     cord(g,m.deep,.0025,[[s*.16,.061,.078],[s*.145,.21,.08],[s*.162,.33,.071],[s*.172,.413,.07]]);
   }
-  loft(g,m.skin,[[.524,.061,.059],[.569,.059,.056],[.637,.057,.056,0,-.012]]);
+  loft(g,m.skin,[[.524,.061,.059],[.568,.060,.057],[.594,.055,.055],[.617,.052,.049,0,-.004],[.639,.047,.040,0,-.010]]);
   bake(g);
 }
 
-function makeHead(g,m){
-  // Jaw, temples, ears and skull under a six-panel navy shop cap.
-  loft(g,m.skin,[[-.098,.032,.035,0,-.039],[-.091,.049,.056,0,-.029],
-    [-.067,.064,.069,0,-.020],[-.031,.078,.086,0,-.009],
-    [.003,.081,.096],[.036,.079,.096],[.069,.073,.082],
-    [.094,.054,.064],[.109,.018,.03]],0,36);
-  loft(g,m.hair,[[-.052,.043,.039,0,.048],[-.03,.072,.052,0,.042],
-    [.004,.083,.064,0,.038],[.046,.082,.080,0,.018],[.080,.068,.08]]);
+function makeHead(g,m) {
+  // The only external geometry is the CC0 hm08 head; the cap, hair,
+  // wraparound safety glasses and folded dust mask are original PPE.
+  function unpack(s){
+    const bytes=Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+    const data=new DataView(bytes.buffer);
+    return Array.from({length:bytes.length/2},(_,i)=>data.getInt16(2*i,true));
+  }
+  const skull=new T.BufferGeometry(),ix=[],faces=unpack(headQuads);
+  const points=unpack(headPositions).map(x=>x*1e-5);
+  const uv=[];
+  for(let i=0;i<points.length;i+=3){
+    // Pull only the neck opening into the collar, leaving chin and ears
+    // intact as the operator pitches down and turns toward a stud.
+    const u=ease(-.049,-.089,points[i+1])*ease(-.046,-.01,points[i+2]);
+    points[i]*=1-.55*u;
+    points[i+2]+=(.012-points[i+2])*.95*u;
+    uv.push(points[i]*5,points[i+1]*5);
+  }
+  for(let i=0;i<faces.length;i+=4){
+    const [a,b,c,d]=faces.slice(i,i+4);
+    ix.push(a,b,c,c,d,a);
+  }
+  skull.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  skull.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  skull.setIndex(ix);skull.computeVertexNormals();mesh(g,skull,m.skin);
+  // Taper the hairline into the neck and keep the ear helices exposed.
+  loft(g,m.hair,[[-.062,.026,.017,0,.056],[-.051,.048,.025,0,.056],
+    [-.036,.061,.035,0,.053],[-.024,.067,.043,0,.051],
+    [-.004,.070,.058,0,.044],[.024,.077,.071,0,.034],
+    [.049,.076,.083,0,.017],[.085,.065,.070,0,.014]],.3,38);
   for(const s of [-1,1]){
-    oval(g,m.skin,s*.081,-.016,-.003,.012,.026,.016);
-    oval(g,m.hair,s*.080,.008,-.025,.005,.022,.008);
-    oval(g,m.glass,s*.037,.002,-.089,.046,.026,.016).rotation.y=-s*.32;
-    cord(g,m.sole,.0038,[[s*.008,.024,-.109],[s*.050,.026,-.102],[s*.080,.017,-.062],
-      [s*.086,.011,.002],[s*.081,-.002,.016]]);
-    cord(g,m.mask,.002,[[s*.066,-.016,-.062],[s*.083,-.001,-.011],[s*.085,.001,.012],
-      [s*.087,-.026,.014],[s*.069,-.063,-.047]]);
+    oval(g,m.hair,s*.071,.011,-.011,.006,.026,.012);
+    oval(g,m.glass,s*.037,.002,-.085,.041,.023,.013).rotation.y=-s*.37;
+    cord(g,m.sole,.0038,[[s*.008,.022,-.103],[s*.046,.024,-.097],[s*.076,.016,-.060],
+      [s*.081,.011,.002],[s*.076,.008,.026],[s*.073,-.003,.029]]);
+    cord(g,m.mask,.00175,[[s*.057,-.023,-.068],[s*.076,-.012,-.04],[s*.081,-.001,-.013],[s*.077,.007,.018],
+      [s*.084,-.022,.026],[s*.071,-.037,.018],[s*.060,-.069,-.044]]);
   }
-  oval(g,m.sole,0,.006,-.105,.012,.007,.006);
-  // Dust mask: profile over the nose, two pleats and edge stitching.
-  loft(g,m.mask,[[-.102,.031,.032,0,-.051],[-.09,.05,.044,0,-.063],
-    [-.058,.071,.044,0,-.073],[-.034,.072,.04,0,-.079],
-    [-.016,.068,.036,0,-.078],[-.007,.021,.019,0,-.095]]);
-  for(const y of [-.069,-.04])cord(g,m.glove,.0016,[[-.065,y+.004,-.085],[-.033,y,-.109],
-    [0,y-.003,-.116],[.033,y,-.109],[.065,y+.004,-.085]]);
-  loft(g,m.deep,[[.029,.088,.108],[.036,.091,.109],[.073,.087,.101],[.099,.072,.082],
-    [.113,.045,.055],[.118,.009,.012]],.13,36);
-  const brim=oval(g,m.deep,0,.029,-.106,.083,.0058,.061);
+  oval(g,m.sole,0,.006,-.102,.011,.006,.006);
+  loft(g,m.mask,[[-.106,.025,.025,0,-.058],[-.097,.038,.034,0,-.065],
+    [-.086,.050,.044,0,-.063],[-.067,.060,.046,0,-.07],
+    [-.055,.063,.045,0,-.074],[-.039,.064,.042,0,-.078],
+    [-.025,.062,.04,0,-.078],[-.014,.043,.03,0,-.087],[-.005,.012,.012,0,-.103]],.09,40);
+  for(const y of [-.073,-.052,-.032])cord(g,m.glove,.0012,[[-.056,y+.004,-.087],
+    [-.033,y,-.11],[0,y-.003,-.12],[.033,y,-.11],[.056,y+.004,-.087]]);
+  loft(g,m.deep,[[.026,.085,.109,0,.004],[.031,.087,.110,0,.004],[.044,.088,.109,0,.004],
+    [.068,.084,.105,0,.004],[.085,.079,.096,0,.004],[.102,.066,.081,0,.004],
+    [.115,.050,.061,0,.004],[.122,.033,.039,0,.004],[.126,.004,.008,0,.004]],.11,48);
+  const brim=oval(g,m.deep,0,.029,-.097,.082,.0055,.068);
   brim.rotation.x=-.135;
-  loft(g,m.seam,[[.031,.09,.109],[.034,.091,.11]]);
-  oval(g,m.deep,0,.118,0,.009,.004,.01);
-  for(const a of [0,1.05,2.09,3.14,4.19,5.24]){
-    cord(g,m.seam,.001,[[.088,.109,.034],[.086,.102,.073],[.072,.082,.099],
-      [.045,.055,.113],[.005,.01,.118]].map(([x,z,y])=>[x*Math.cos(a),y,z*Math.sin(a)]));
+  loft(g,m.seam,[[.03,.087,.110,0,.004],[.032,.0875,.111,0,.004]]);
+  oval(g,m.deep,0,.126,0,.008,.004,.009);
+  for(let i=0;i<6;i++){
+    const a=Math.PI*i/3;
+    cord(g,m.seam,.00085,[[.088,.11,.033],[.085,.106,.069],[.078,.096,.086],
+      [.066,.082,.102],[.05,.061,.115],[.03,.036,.124],[.008,.009,.126]]
+      .map(([x,z,y])=>[x*Math.cos(a),y,z*Math.sin(a)+.004]));
+    oval(g,m.seam,.081*Math.cos(a+.47),.076,.102*Math.sin(a+.47)+.004,.0025,.0025,.0025);
   }
-  bake(g);
-}
-
-function sleeve(g,m,fore,length){
-  // Local +Y from proximal joint to distal joint. Jacket folds gather at
-  // the elbow and at the knitted cuff. Length is fixed by the two-bone rig.
-  const p=(profile,mat=m.navy,fold=1)=>loft(g,mat,profile.map(([t,a,b])=>[t*length,a,b||a]),fold);
-  if(!fore){
-    p([[-.198,.014],[-.168,.039],[-.111,.062],[-.03,.079],[.07,.081],[.21,.079],
-      [.28,.075],[.36,.071],[.49,.069],[.59,.071],[.70,.064],[.742,.067],[.79,.064],
-      [.83,.069],[.89,.061],[.96,.062],[1,.055],[1.09,.046],[1.144,.025],[1.15,.012]]);
-    p([[-.115,.064],[-.04,.081],[.032,.083],[.127,.083],[.198,.081]],m.deep,.62);
-    p([[.27,.079],[.305,.078]],m.tape,.45);
-    p([[.555,.074],[.57,.074]],m.seam,.68);
-  }else{
-    p([[-.118,.038],[-.066,.054],[.014,.061],[.12,.067],[.17,.063],[.22,.065],
-      [.26,.061],[.35,.063],[.56,.055],[.67,.053],[.715,.048],[.76,.053],[.797,.048],
-      [.832,.051],[.884,.047],[.90,.042]]);
-    p([[.86,.047],[.897,.045],[.959,.039],[1.012,.0365]],m.deep,.4);
-    p([[.87,.048],[.887,.048]],m.seam,.3);
-    p([[.994,.037],[1.05,.035]],m.rubber,.2);
-  }
-  bake(g);
-}
-
-function holdingHand(g,m){
-  // Anthropometric grip: four bent fingers on separate arcs around the
-  // 36 mm handle. Keep the lower lip, side screen and LED clear on -X.
-  oval(g,m.glove,.031,.0005,.018,.020,.036,.035).rotation.y=.28;
-  oval(g,m.glove,.040,-.002,.044,.026,.033,.031).rotation.y=.28;
-  oval(g,m.rubber,.045,-.004,.061,.029,.031,.025);
-  for(let i=0;i<4;i++){
-    const y=[.026,.0085,-.0085,-.024][i],r=[.0083,.0087,.0083,.0072][i];
-    const end=[-3.55,-3.80,-3.64,-3.20][i],path=[];
-    for(let j=0;j<=9;j++){
-      const a=.32+(end-.32)*j/9, radius=.0187+r+(j<3?.009*(1-j/3):0);
-      path.push([radius*Math.cos(a),y+(i-1.5)*.00095*Math.cos(a),radius*Math.sin(a)]);
-    }
-    cord(g,m.glove,r,path);
-    cord(g,m.rubber,r+.00027,path.slice(6));
-    oval(g,m.rubber,...path[9],r,r,r);
-    // Fine knit ridges on the back of the glove.
-    cord(g,m.mask,.0015,[[.048,y*.53,.034],[.049,y*.79,.014],[.043,y,-.002]]);
-  }
-  const thumb=[[.036,.006,.037],[.021,.011,.032],[.006,.016,.031],
-    [-.013,.02,.03],[-.029,.022,.022],[-.036,.023,.010]];
-  cord(g,m.glove,.011,thumb);oval(g,m.rubber,...thumb.at(-1),.010,.010,.011);
-  bake(g);
-  // Conform the lining to the solid grip. A small flare at the bottom
-  // clears the shoulder of the display housing. The optic remains exposed.
-  for(const o of g.children){
-    const a=o.geometry.attributes.position;
-    for(let i=0;i<a.count;i++){
-      const x=a.getX(i),z=a.getZ(i),r=Math.hypot(x,z);
-      const minR=.01872+.013*ease(-.028,-.033,a.getY(i));
-      if(r<minR)a.setXYZ(i,x*minR/r,a.getY(i),z*minR/r);
-    }
-    o.geometry.computeVertexNormals();
-  }
-}
-
-function bracingHand(g,m){
-  oval(g,m.rubber,0,.009,.014,.036,.021,.048);
-  oval(g,m.glove,0,.014,-.011,.045,.018,.044);
-  for(let i=0;i<4;i++){
-    const x=(i-1.5)*.0205, z=[-.091,-.108,-.113,-.102][i];
-    const path=[[x,.017,-.026],[x,.015,-.053],[x*1.1,.007,z+.023],[x*1.18,.003,z]];
-    cord(g,m.glove,.0093,path);oval(g,m.rubber,...path[3],.0095,.009,.011);
-  }
-  cord(g,m.glove,.0115,[[.019,.01,.006],[.042,.011,-.012],[.061,.007,-.044],[.071,.006,-.059]]);
-  bake(g);
-}
-
-function leg(g,m,lower,s,length){
-  const p=(rows,mat=m.pants)=>loft(g,mat,rows.map(([t,rx,rz])=>[t*length,rx,rz||rx]),.82);
-  if(lower){
-    p([[-.139,.031],[-.073,.063],[.01,.072],[.13,.074],[.26,.073],[.41,.066],
-       [.62,.063],[.67,.065],[.72,.061],[.81,.068],[.84,.063],[.875,.065],[.93,.059],[.96,.058]]);
-    p([[.86,.066],[.883,.067]],m.deep);
-    p([[.89,.067],[.907,.066]],m.seam);
-  }else{
-    p([[-.13,.079],[-.06,.092,.113],[.17,.096,.114],[.28,.091,.108],
-      [.54,.084,.095],[.69,.081],[.79,.075],[.825,.08],[.86,.073],[.94,.076],[1.05,.067],[1.13,.042]]);
-    block(g,m.deep,s*.083,.187,.005,.018,.141,.125);
-    block(g,m.seam,s*.092,.133,.005,.014,.024,.132);
-    for(const z of [-.04,.047])oval(g,m.steel,s*.098,.133,z,.0017,.0035,.0035);
-  }
+  // Rear adjustment strap.
+  cord(g,m.deep,.0057,[[-.032,.034,.106],[0,.034,.113],[.033,.034,.106]]);
+  block(g,m.leather,.014,.034,.113,.017,.011,.003);
   bake(g);
 }
 
@@ -297,14 +248,15 @@ function bend(rig,origin,end,pole){
   const joint=origin.clone().addScaledVector(axis,u).addScaledVector(normal,v);
   rig.joint.copy(joint); rig.reach=d; rig.shoulder.copy(origin);rig.hand.copy(end);
   alignSegment(rig.upper,origin,joint,a);alignSegment(rig.fore,joint,end,b);
+  rig.skin();
 }
 
 export function createOperator(scene,settings={}){
   const c={...OPERATOR,...settings},m=materials(c);
   const worker=group(scene,'EP04 · 操作员');
   const hips=group(worker,'腰胯');
-  loft(hips,m.pants,[[-.145,.136,.101,0,.009],[-.126,.156,.121,0,.01],
-    [-.069,.174,.136,0,.014],[.007,.17,.128],[.03,.16,.116]],.58);
+  loft(hips,m.pants,[[-.164,.073,.078,0,.010],[-.145,.12,.102,0,.012],[-.122,.152,.117,0,.015],
+    [-.085,.172,.134,0,.013],[-.052,.174,.135,0,.010],[.004,.17,.128],[.03,.16,.116]],.58);
   loft(hips,m.sole,[[-.027,.175,.139,0,.008],[.002,.177,.138,0,.006]]);
   block(hips,m.leather,0,-.01,-.136,.063,.033,.007);
   for(const s of [-1,1]){
@@ -320,12 +272,15 @@ export function createOperator(scene,settings={}){
     const glove=group(root,arm?'防护手套':'工作靴');
     const L1=arm?c.upperArm:c.thigh, L2=arm?c.forearm:c.shin;
     if(arm){
-      sleeve(upper,m,false,L1);sleeve(fore,m,true,L2);
-      if(s>0)holdingHand(glove,m);else bracingHand(glove,m);
+      mesh(glove,gloveMesh(s>0,c),m.textile);
     }else{
-      leg(upper,m,false,s,L1);leg(fore,m,true,s,L2);shoe(glove,m);
+      block(upper,m.deep,s*.086,.187,.005,.014,.142,.125);
+      block(upper,m.seam,s*.094,.133,.005,.012,.024,.13);
+      for(const z of [-.04,.047])oval(upper,m.steel,s*.099,.133,z,.0017,.0035,.0035);
+      bake(upper);shoe(glove,m);
     }
-    return {upper,fore,glove,L1,L2,sgn:s,hand:V(),shoulder:V(),joint:V()};
+    const rig={upper,fore,glove,L1,L2,sgn:s,hand:V(),shoulder:V(),joint:V()};
+    tailor(root,rig,arm,c,m.textile);return rig;
   }
   const armR=limb(1,true),armL=limb(-1,true),legs=[limb(-1,false),limb(1,false)];
   // Local contact patch supplements the large directional shadow map at
