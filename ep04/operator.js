@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {headPositions,headQuads} from './head-data.js';
 import {gloveMesh} from './gloves.js';
-import {tailor} from './tailor.js';
+import {tailor,twill,cutJacket} from './tailor.js';
 
 // Original EP04 dimensions, in metres. The table ends at z=.85. The operator
 // faces -Z. The probe's local Y runs from its mouth to the top of the grip.
@@ -11,7 +11,7 @@ export const OPERATOR = {
   stanceZ: 1.098, stanceWidth: .305, hipY: .969, stride: .85,
   shoulderY: .495, shoulders: .395, upperArm: .318, forearm: .268,
   thigh: .438, shin: .425, gripY: .251, palmOffset: [.045, -.004, .061],
-  jacket: 0x284764, yoke: 0x15283f, trousers: 0x20344a, seam: 0x4a6475,
+  jacket: 0x39454f, yoke: 0x15283f, trousers: 0x293138, seam: 0x4a6475,
   glove: 0xc5cacf, palm: 0x606570, reflective: 0x97a5af,
 };
 
@@ -106,43 +106,16 @@ function materials(c){
   }
   const textile=cloth(0xffffff);
   textile.vertexColors=true;
-  return {textile,navy:cloth(c.jacket),deep:cloth(c.yoke),pants:cloth(c.trousers),
+  return {textile,canvas:twill(),navy:cloth(c.jacket),deep:cloth(c.yoke),pants:cloth(c.trousers),
     seam:cloth(c.seam), tape:mat(c.reflective,.49,.15), glove:cloth(c.glove),
     rubber:mat(c.palm), sole:mat(0x171d25,.79),leather:mat(0x2b3036,.62),
     steel:mat(0x8f969c,.42,.65),skin:mat(0xaf7251),hair:mat(0x221e1b),
     mask:cloth(0xabb8bf), glass:mat(0x233640,.24,.33), stitch:mat(0x778895)};
 }
 
-function jacket(g,m){
-  loft(g,m.navy,[
-    [-.012,.162,.126],[.009,.179,.133],[.048,.181,.137],[.072,.188,.142],
-    [.086,.179,.126],[.106,.186,.137],[.122,.178,.129],[.167,.172,.124],
-    [.202,.177,.126],[.229,.174,.126],[.286,.186,.135,0,-.008],
-    [.356,.194,.139,0,-.012],[.423,.208,.135,0,-.01],[.468,.219,.123],
-    [.494,.212,.109],[.515,.175,.096],[.538,.106,.077],[.551,.071,.065]
-  ],.83,36);
-  loft(g,m.deep,[[.427,.212,.138,0,-.010],[.473,.222,.128],[.496,.218,.116],
-    [.52,.178,.103],[.543,.110,.081],[.554,.068,.064]],.42);
-  loft(g,m.deep,[[.516,.102,.094],[.55,.089,.081],[.576,.085,.079],[.585,.086,.08],[.588,.083,.077]],.25);
-  loft(g,m.tape,[[.42,.214,.142,0,-.01],[.428,.214,.14,0,-.01]],.30);
-  loft(g,m.deep,[[-.009,.169,.13],[.013,.181,.137],[.031,.183,.14]],.36);
-  loft(g,m.seam,[[.03,.182,.14],[.033,.182,.14]],.36);
-  cord(g,m.deep,.006,[[0,.018,-.14],[.003,.078,-.141],[.003,.173,-.126],
-    [-.003,.291,-.148],[-.001,.428,-.155],[0,.519,-.096],[0,.55,-.084]]);
-  block(g,m.steel,0,.461,-.14,.009,.023,.006);
-  for(const s of [-1,1]){
-    // Sewn front pockets and sloping rear shoulder seams.
-    const pocket=group(g,'Pocket',s*.098,.355,-.133);
-    pocket.rotation.y=-s*.36;
-    block(pocket,m.navy,0,0,0,.105,.097,.011);
-    block(pocket,m.deep,0,.04,-.006,.109,.026,.012);
-    block(pocket,m.stitch,0,.029,-.012,.106,.0018,.002);
-    oval(pocket,m.steel,0,.037,-.013,.004,.004,.002);
-    cord(g,m.seam,.0018,[[s*.078,.542,.058],[s*.129,.51,.09],[s*.165,.465,.091],[s*.183,.427,.072]]);
-    cord(g,m.deep,.0025,[[s*.16,.061,.078],[s*.145,.21,.08],[s*.162,.33,.071],[s*.172,.413,.07]]);
-  }
+function jacket(g,m,c){
+  cutJacket(g,c,m.canvas);
   loft(g,m.skin,[[.524,.061,.059],[.568,.060,.057],[.594,.055,.055],[.617,.052,.049,0,-.004],[.639,.047,.040,0,-.010]]);
-  bake(g);
 }
 
 function makeHead(g,m) {
@@ -257,14 +230,8 @@ export function createOperator(scene,settings={}){
   const hips=group(worker,'腰胯');
   loft(hips,m.pants,[[-.164,.073,.078,0,.010],[-.145,.12,.102,0,.012],[-.122,.152,.117,0,.015],
     [-.085,.172,.134,0,.013],[-.052,.174,.135,0,.010],[.004,.17,.128],[.03,.16,.116]],.58);
-  loft(hips,m.sole,[[-.027,.175,.139,0,.008],[.002,.177,.138,0,.006]]);
-  block(hips,m.leather,0,-.01,-.136,.063,.033,.007);
-  for(const s of [-1,1]){
-    block(hips,m.pants,s*.104,-.015,.115,.014,.052,.016);
-    block(hips,m.pants,s*.08,-.073,.119,.075,.046,.007).rotation.y=s*.4;
-  }
   bake(hips);
-  const torso=group(worker,'工装 · 上身');jacket(torso,m);
+  const torso=group(worker,'工装 · 上身');jacket(torso,m,c);
   const head=group(worker,'头颈与防护');makeHead(head,m);
   function limb(s,arm){
     const root=group(worker,(s>0?'右':'左')+(arm?'臂':'腿'));
@@ -274,13 +241,10 @@ export function createOperator(scene,settings={}){
     if(arm){
       mesh(glove,gloveMesh(s>0,c),m.textile);
     }else{
-      block(upper,m.deep,s*.086,.187,.005,.014,.142,.125);
-      block(upper,m.seam,s*.094,.133,.005,.012,.024,.13);
-      for(const z of [-.04,.047])oval(upper,m.steel,s*.099,.133,z,.0017,.0035,.0035);
-      bake(upper);shoe(glove,m);
+      shoe(glove,m);
     }
     const rig={upper,fore,glove,L1,L2,sgn:s,hand:V(),shoulder:V(),joint:V()};
-    tailor(root,rig,arm,c,m.textile);return rig;
+    tailor(root,rig,arm,c,m.canvas);return rig;
   }
   const armR=limb(1,true),armL=limb(-1,true),legs=[limb(-1,false),limb(1,false)];
   // Local contact patch supplements the large directional shadow map at
