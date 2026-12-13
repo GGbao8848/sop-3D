@@ -1,0 +1,10 @@
+node_modules/
+*/node_modules/
+frames*/
+*/frames*/
+stills*/
+*/stills*/
+out/
+*/out/
+*.log
+.DS_Store

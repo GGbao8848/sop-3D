@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>SOP EP.03</title>
+<style>
+  :root{
+    --cy:#3fe0ff; --gn:#46e6a8; --am:#ffb547; --rd:#ff5f56;
+    --ink:#eaf4fb; --dim:#8fa6b8; --panel:rgba(6,13,20,.72);
+    --line:rgba(63,224,255,.28);
+    --ui:"Bahnschrift","DIN Alternate","Consolas",system-ui,sans-serif;
+    --cn:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1440px;height:1080px;overflow:hidden;background:#04070a;color:var(--ink);font-family:var(--cn)}
+  #stage{position:relative;width:1440px;height:1080px;overflow:hidden}
+  #gl{position:absolute;inset:0;display:block}
+  .layer{position:absolute;inset:0;pointer-events:none}
+
+  /* ---------- grain / vignette / scanlines ---------- */
+  #grade{position:absolute;inset:0;pointer-events:none;
+    background:
+      radial-gradient(120% 90% at 50% 42%, rgba(0,0,0,0) 40%, rgba(0,0,0,.55) 100%),
+      linear-gradient(180deg, rgba(0,0,0,.28) 0%, rgba(0,0,0,0) 18%, rgba(0,0,0,0) 72%, rgba(0,0,0,.62) 100%);
+    mix-blend-mode:multiply;opacity:.95}
+  #grain{position:absolute;inset:-80px;pointer-events:none;opacity:.055;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.9'/></svg>");
+    background-size:220px 220px}
+  #scan{position:absolute;inset:0;pointer-events:none;opacity:.10;
+    background:repeating-linear-gradient(180deg, rgba(255,255,255,.10) 0 1px, rgba(0,0,0,0) 1px 3px)}
+
+  /* ---------- top bar ---------- */
+  #top{position:absolute;left:56px;right:56px;top:34px;display:flex;justify-content:space-between;align-items:flex-start}
+  .brand{display:flex;align-items:center;gap:14px}
+  .brand .mark{width:26px;height:26px;border:1.5px solid var(--cy);position:relative;transform:rotate(45deg)}
+  .brand .mark:after{content:"";position:absolute;inset:6px;background:var(--cy);opacity:.85}
+  .brand .t1{font-family:var(--ui);font-size:19px;letter-spacing:.24em;color:#dff4ff}
+  .brand .t2{font-size:15px;color:var(--dim);letter-spacing:.12em;margin-top:3px}
+  .cam{display:flex;align-items:center;gap:18px;font-family:var(--ui)}
+  .rec{display:flex;align-items:center;gap:8px;font-size:16px;letter-spacing:.16em;color:#ffd9d6}
+  .rec i{width:9px;height:9px;border-radius:50%;background:var(--rd);box-shadow:0 0 12px var(--rd)}
+  .camstat{font-size:16px;letter-spacing:.14em;color:#bcd2e2;border-left:1px solid rgba(255,255,255,.16);padding-left:18px}
+  .camstat b{color:var(--gn);font-weight:600}
+  .tc{font-size:17px;letter-spacing:.12em;color:#9fb6c6}
+
+  /* ---------- feed chrome ---------- */
+  #feed{position:absolute;inset:96px 52px 128px 52px;opacity:0}
+  .brk{position:absolute;width:44px;height:44px;border:2px solid rgba(63,224,255,.75)}
+  .brk.tl{left:0;top:0;border-right:0;border-bottom:0}
+  .brk.tr{right:0;top:0;border-left:0;border-bottom:0}
+  .brk.bl{left:0;bottom:0;border-right:0;border-top:0}
+  .brk.br{right:0;bottom:0;border-left:0;border-top:0}
+  #live{position:absolute;left:66px;top:16px;font-family:var(--ui);font-size:14px;letter-spacing:.22em;
+    color:#d8f7ff;display:flex;align-items:center;gap:8px;opacity:0}
+  #live i{width:7px;height:7px;border-radius:50%;background:var(--rd);box-shadow:0 0 10px var(--rd)}
+  #feedmeta{position:absolute;right:62px;top:16px;font-family:var(--ui);font-size:13px;letter-spacing:.18em;color:rgba(160,205,225,.85);text-align:right;line-height:1.7}
+
+  /* ---------- HUD center cards ---------- */
+  #center{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center}
+  .card{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);min-width:460px;padding:26px 32px;background:var(--panel);
+    border:1px solid rgba(63,224,255,.22);backdrop-filter:blur(2px);opacity:0}
+  .card .k{font-family:var(--ui);font-size:13px;letter-spacing:.26em;color:#6fb7cf;margin-bottom:12px}
+  .card .v{font-size:30px;letter-spacing:.04em;line-height:1.35}
+  .card .v em{font-style:normal;color:var(--am)}
+  .card .s{font-size:16px;color:var(--dim);margin-top:10px;letter-spacing:.06em}
+  .card.err{border-color:rgba(255,95,86,.45)}
+  .card.err .k{color:rgba(255,140,132,.9)}
+  .card.err .v{color:#ffd2ce}
+  .spin{width:18px;height:18px;border:2px solid rgba(63,224,255,.2);border-top-color:var(--cy);border-radius:50%;
+    display:inline-block;vertical-align:-3px;margin-right:10px}
+  .ok{color:var(--gn)}
+
+  /* ---------- SOP panel ---------- */
+  #sop{position:absolute;left:52px;top:176px;right:auto;bottom:auto;width:auto;max-width:1010px;display:flex;align-items:stretch;
+    background:linear-gradient(180deg,rgba(4,10,16,.82),rgba(4,10,16,.56));
+    border:1px solid rgba(63,224,255,.18);opacity:0;transform:translateX(-10px)}
+  #sop .h{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 16px;
+    border-right:1px solid rgba(255,255,255,.08)}
+  #sop .h .a{font-size:14px;letter-spacing:.06em;color:#dff4ff;white-space:nowrap}
+  #sop .h .b{font-family:var(--ui);font-size:10px;letter-spacing:.14em;color:#6fb7cf;white-space:nowrap}
+  .row{display:flex;align-items:center;gap:7px;min-height:54px;padding:6px 13px;
+    border-left:1px solid rgba(255,255,255,.06);font-size:14px;color:#b9cddb;white-space:nowrap}
+  .row .n{font-family:var(--ui);font-size:10px;color:#5f7d8f}
+  .row .st{margin-left:auto;font-size:13px;letter-spacing:.04em;color:#6e8494;text-align:right}
+  .row .tm{font-family:var(--ui);font-size:12px;color:#7f97a8;text-align:right;width:38px}
+  .row.done .st{color:var(--gn)}
+  .row.done .tm{color:#bfe9dc}
+  .row.wait .st{color:var(--am)}
+  #sop .foot{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 14px;
+    border-left:1px solid rgba(255,255,255,.08);margin:0;font-family:var(--ui);
+    font-size:10px;letter-spacing:.12em;color:#6fb7cf;white-space:nowrap}
+  #sop .foot b{color:var(--cy);font-weight:600}
+
+  /* ---------- caption ---------- */
+  #cap{position:absolute;left:80px;right:80px;top:auto;bottom:60px;text-align:center;opacity:0;display:none}
+  #cap .txt{display:inline-block;font-size:45px;line-height:1.36;letter-spacing:.015em;
+    color:#f2fbff;text-shadow:0 2px 18px rgba(0,0,0,.72),0 0 2px rgba(0,0,0,.9)}
+  #cap .txt b{font-weight:600;color:var(--cy)}
+  #cap .txt em{font-style:normal;color:var(--am)}
+  #cap .txt s{text-decoration:none;color:#ff8b84}
+  #cap .bar{width:0;height:2px;margin:18px auto 0;background:linear-gradient(90deg,transparent,var(--cy),transparent)}
+
+  /* ---------- boxes ---------- */
+  .box{position:absolute;border:1.5px dashed rgba(63,224,255,.8);opacity:0;
+    box-shadow:0 0 18px rgba(63,224,255,.08) inset;will-change:transform,width,height}
+  .box.solid{border-style:solid}
+  .box .tag{position:absolute;left:-1px;top:-27px;font-family:var(--ui);font-size:14px;letter-spacing:.08em;
+    background:rgba(6,16,24,.9);border:1px solid rgba(63,224,255,.55);color:#d9f6ff;padding:3px 8px;white-space:nowrap}
+  .box .tag b{color:var(--cy);font-weight:600}
+  .box .tag.below{top:auto;bottom:-27px}
+  .box.amber{border-color:rgba(255,181,71,.85)}
+  .box.amber .tag{border-color:rgba(255,181,71,.6);color:#ffe6bf}
+  .box.amber .tag b{color:var(--am)}
+  .box.pass{border-color:rgba(70,230,168,.9);border-style:solid}
+  .box.pass .tag{border-color:rgba(70,230,168,.6);color:#d6ffee}
+  .box.pass .tag b{color:var(--gn)}
+  .pt{position:absolute;font-family:var(--ui);font-size:13px;letter-spacing:.1em;color:#bfefff;
+    opacity:0;white-space:nowrap;transform:translate(-50%,-100%)}
+  .pt b{color:var(--gn)}
+  .ledtag{position:absolute;font-family:var(--ui);font-size:13px;letter-spacing:.1em;color:#ffb0a8;
+    background:rgba(18,4,4,.9);border:1px solid rgba(255,90,80,.55);padding:3px 8px;
+    opacity:0;white-space:nowrap;transform:translate(-50%,-100%);will-change:transform}
+  .ledtag b{color:#ff5f56}
+
+  /* ---------- SOP pass badge ---------- */
+  #passBadge{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.9);opacity:0;text-align:center;pointer-events:none}
+  #passBadge .ring{width:150px;height:150px;border:3px solid var(--gn);border-radius:50%;margin:0 auto 18px;
+    display:flex;align-items:center;justify-content:center;font-size:86px;color:var(--gn);
+    box-shadow:0 0 40px rgba(70,230,168,.25)}
+  #passBadge .t{font-family:var(--ui);font-size:22px;letter-spacing:.4em;color:#d6ffee}
+  #passBadge .n{font-family:var(--ui);font-size:14px;letter-spacing:.3em;color:#7fd9ef;margin-top:6px}
+
+  /* ---------- agent terminal ---------- */
+  #agent{position:absolute;top:auto;left:auto;right:72px;bottom:196px;width:560px;opacity:0;inset:auto 72px 196px auto}
+  .ag{background:linear-gradient(180deg,rgba(4,11,17,.92),rgba(4,11,17,.78));
+    border:1px solid rgba(63,224,255,.24);padding:18px 22px 16px;
+    box-shadow:0 18px 48px rgba(0,0,0,.45)}
+  .ag-h{display:flex;align-items:center;gap:9px;font-family:var(--ui);font-size:12px;
+    letter-spacing:.22em;color:#7fd9ef;margin-bottom:11px}
+  .ag-h i{width:7px;height:7px;border-radius:50%;background:var(--gn);box-shadow:0 0 9px var(--gn)}
+  .ag-lines{font-family:var(--ui);font-size:15px;line-height:2.05;color:#b9d5e2;letter-spacing:.02em;min-height:120px}
+  .ag-lines div{white-space:nowrap}
+  .ag-lines .ok{color:var(--gn)}
+  .ag-lines .warn{color:var(--am)}
+  .ag-lines .cur{display:inline-block;width:8px;height:15px;background:var(--cy);vertical-align:-2px;margin-left:4px;
+    animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  /* ---------- end card ---------- */
+  #end{position:absolute;inset:0;display:flex;align-items:center;background:
+    linear-gradient(90deg, rgba(3,6,9,.94) 0%, rgba(3,6,9,.84) 44%, rgba(3,6,9,.50) 100%),
+    radial-gradient(90% 80% at 30% 50%, rgba(4,10,16,.5), rgba(3,6,9,.9));opacity:0}
+  #end .wrap{position:absolute;left:150px;top:330px}
+  #end .ep{font-family:var(--ui);font-size:22px;letter-spacing:.5em;color:var(--cy);margin-bottom:22px}
+  #end .h1{font-size:78px;letter-spacing:.06em;line-height:1.2;color:#f2fbff}
+  #end .h2{font-size:26px;letter-spacing:.14em;color:#95b2c4;margin-top:20px}
+  #end .ln{width:92px;height:3px;background:var(--cy);margin:30px 0 26px}
+  #end .nx{font-family:var(--ui);font-size:16px;letter-spacing:.18em;color:#6fb7cf}
+  #end .nx b{color:var(--am);font-weight:600}
+
+  /* ---------- power / misc ---------- */
+  #powerled{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:#2a3238;transform:translate(-50%,-50%)}
+  .hidden{display:none}
+  #fadeout{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <div id="grade"></div>
+  <div id="grain"></div>
+  <div id="scan"></div>
+
+  <div class="layer" id="top">
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <div class="t1">SOP · 合规检测</div>
+        <div class="t2">数字孪生示意 / EP.04</div>
+      </div>
+    </div>
+    <div class="cam">
+      <div class="rec"><i></i>REC</div>
+      <div class="camstat" id="camstat">CAM 01 · <b>OFFLINE</b></div>
+      <div class="camstat" id="cam2stat" style="border-left:none;padding-left:0">CAM 02 · <b style="color:#ff8b84">OFFLINE</b></div>
+      <div class="tc" id="tc">15:47:32</div>
+    </div>
+  </div>
+
+  <div class="layer" id="feed">
+    <div class="brk tl"></div><div class="brk tr"></div><div class="brk bl"></div><div class="brk br"></div>
+    <div id="live"><i></i>LIVE · CAM 01 俯拍</div>
+    <div id="feedmeta">1920 × 1080<br>30 FPS · H.265</div>
+  </div>
+
+  <div class="layer" id="center">
+    <div class="card" id="cardCam1">
+      <div class="k">CAM 01 · 俯拍</div>
+      <div class="v">全局顺序看得见</div>
+      <div class="s">但工具上的 <em>红灯被手挡住</em></div>
+    </div>
+    <div class="card" id="cardCam2">
+      <div class="k">CAM 02 · 左侧机位</div>
+      <div class="v"><span class="ok">●</span> 指示灯侧面可见</div>
+      <div class="s">左前方 → 左侧 · 抬高到 <em>1.8m</em></div>
+    </div>
+    <div class="card" id="cardData">
+      <div class="k">DATASET · SAM3 → YOLOX</div>
+      <div class="v">241 帧 · 单类 <em>TOOL</em></div>
+      <div class="s">自动标注 → 抽帧 → 工具检测器</div>
+    </div>
+    <div class="card" id="cardFix">
+      <div class="k">LED DETECTION</div>
+      <div class="v">只看工具 <em>下半段</em></div>
+      <div class="s">黄色旋钮已排除 · 红灯才算到位</div>
+    </div>
+  </div>
+
+  <div class="layer" id="sop">
+    <div class="h"><div class="a">螺柱顺序检测</div><div class="b">EP.04 / TOOL-LED</div></div>
+    <div class="row" data-row="1"><div class="n">01</div><div>螺柱 01</div><div class="st">待检</div><div class="tm">—</div></div>
+    <div class="row" data-row="2"><div class="n">02</div><div>螺柱 02</div><div class="st">待检</div><div class="tm">—</div></div>
+    <div class="row" data-row="3"><div class="n">03</div><div>螺柱 03</div><div class="st">待检</div><div class="tm">—</div></div>
+    <div class="row" data-row="4"><div class="n">04</div><div>螺柱 04</div><div class="st">待检</div><div class="tm">—</div></div>
+    <div class="foot"><span>PASS <b id="ptCount">00 / 04</b></span><span>MODEL · TOOL-LED</span></div>
+  </div>
+
+  <div class="layer" id="boxes"></div>
+
+  <div id="passBadge">
+    <div class="ring">✓</div>
+    <div class="t">SOP PASS</div>
+    <div class="n">04 / 04</div>
+  </div>
+
+  <div class="layer" id="agent">
+    <div class="ag">
+      <div class="ag-h"><i></i>DATASET · TOOL DETECTOR</div>
+      <div class="ag-lines" id="agLines"></div>
+    </div>
+  </div>
+
+  <div id="end">
+    <div class="wrap">
+      <div class="ep">EPISODE 04</div>
+      <div class="h1">让红灯<br>说话</div>
+      <div class="ln"></div>
+      <div class="h2">SOP 合规检测 · 双机位 + 指示灯</div>
+      <div class="nx" style="margin-top:46px">NEXT · <b>真实产品件 / 顺序规则</b></div>
+    </div>
+  </div>
+
+  <div id="fadeout"></div>
+  <div class="layer" id="cap"><div class="txt" id="capTxt"></div><div class="bar" id="capBar"></div></div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "./node_modules/three/build/three.module.js" } }
+</script>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
