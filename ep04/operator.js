@@ -109,18 +109,17 @@ function materials(c){
   return {textile,canvas:twill(),navy:cloth(c.jacket),deep:cloth(c.yoke),pants:cloth(c.trousers),
     seam:cloth(c.seam), tape:mat(c.reflective,.49,.15), glove:cloth(c.glove),
     rubber:mat(c.palm), sole:mat(0x171d25,.79),leather:mat(0x2b3036,.62),
-    steel:mat(0x8f969c,.42,.65),skin:mat(0xaf7251),hair:mat(0x221e1b),
+    steel:mat(0x8f969c,.42,.65),
     mask:cloth(0xabb8bf), glass:mat(0x233640,.24,.33), stitch:mat(0x778895)};
 }
 
 function jacket(g,m,c){
   cutJacket(g,c,m.canvas);
-  loft(g,m.skin,[[.524,.061,.059],[.568,.060,.057],[.594,.055,.055],[.617,.052,.049,0,-.004],[.639,.047,.040,0,-.010]]);
 }
 
-function makeHead(g,m) {
-  // The only external geometry is the CC0 hm08 head; the cap, hair,
-  // wraparound safety glasses and folded dust mask are original PPE.
+// hm08 supplies one continuous head and upper neck. All values in the
+// cap, mask and wraparound safety-glass patterns below are metres.
+function makeHead(g,m,torso) {
   function unpack(s){
     const bytes=Uint8Array.from(atob(s),c=>c.charCodeAt(0));
     const data=new DataView(bytes.buffer);
@@ -128,60 +127,147 @@ function makeHead(g,m) {
   }
   const skull=new T.BufferGeometry(),ix=[],faces=unpack(headQuads);
   const points=unpack(headPositions).map(x=>x*1e-5);
-  const uv=[];
-  for(let i=0;i<points.length;i+=3){
-    // Pull only the neck opening into the collar, leaving chin and ears
-    // intact as the operator pitches down and turns toward a stud.
-    const u=ease(-.049,-.089,points[i+1])*ease(-.046,-.01,points[i+2]);
-    points[i]*=1-.55*u;
-    points[i+2]+=(.012-points[i+2])*.95*u;
-    uv.push(points[i]*5,points[i+1]*5);
-  }
+  const uv=[],colors=[],neck=[];
+  const skin=new T.Color(0xa9745b),hair=new T.Color(0x241f1c),tone=new T.Color();
+  const open=new Map();
   for(let i=0;i<faces.length;i+=4){
     const [a,b,c,d]=faces.slice(i,i+4);
     ix.push(a,b,c,c,d,a);
+    // Only the original neck edge has no adjacent quad.
+    for(const [l,r] of [[a,b],[b,c],[c,d],[d,a]]){
+      if(!open.delete(r*65536+l))open.set(l*65536+r,[l,r]);
+    }
   }
-  skull.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  for(let i=0;i<points.length;i+=3){
+    const x=points[i],y=points[i+1],z=points[i+2];
+    // Short tapered hair follows the actual cranium and disappears
+    // *inside* the fitted cap. Leave the ear rim exposed.
+    const temple=ease(.046,.012,z),ear=ease(.068,.078,Math.abs(x));
+    const line=.046-.052*ease(-.052,-.022,z)+.023*ease(-.008,.006,z)
+      -.079*ease(.024,.076,z);
+    const cover=ease(line-.024,line+.027,y)*(1-ear*temple*ease(.018,.009,y));
+    const volume=1+.033*cover-.048*ease(.012,.029,y);
+    points[i]=x*volume-Math.sign(x)*.003*ear;
+    points[i+2]=z*volume;
+    // Keep jaw and ear rigid. Blend below the mastoid, behind the jaw.
+    const t=ease(-.041,-.104,y)*ease(-.029,.004,z);
+    tone.copy(skin).lerp(hair,cover).multiplyScalar(1-.22*t);
+    colors.push(tone.r,tone.g,tone.b);
+    uv.push(x*5,y*5);
+    if(t>0)neck.push({i:i/3,w:t,rest:V(points[i],y,points[i+2]),
+      collar:V(1.08*x,.582+1.12*(y+.108),1.04*(z-.032))});
+  }
+  // Extend the same unbroken 46-vertex neckline into the jacket, rather
+  // than stretching the underside of the jaw to meet a separate cylinder.
+  const end=new Map();
+  for(const [a] of open.values()){
+    const x=points[3*a],y=points[3*a+1],z=points[3*a+2];
+    const angle=Math.atan2(z-.032,x);
+    const i=points.length/3;
+    end.set(a,i);points.push(x,y,z);uv.push(x*5,y*5);
+    colors.push(skin.r*.6,skin.g*.6,skin.b*.6);
+    neck.push({i,w:1,rest:V(x,y,z),collar:V(.065*Math.cos(angle),.523,.065*Math.sin(angle))});
+  }
+  for(const [a,b] of open.values())ix.push(b,a,end.get(a),end.get(a),end.get(b),b);
+  const pos=new T.Float32BufferAttribute(points,3).setUsage(T.DynamicDrawUsage);
+  skull.setAttribute('position',pos);
+  skull.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   skull.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  skull.setIndex(ix);skull.computeVertexNormals();mesh(g,skull,m.skin);
-  // Taper the hairline into the neck and keep the ear helices exposed.
-  loft(g,m.hair,[[-.062,.026,.017,0,.056],[-.051,.048,.025,0,.056],
-    [-.036,.061,.035,0,.053],[-.024,.067,.043,0,.051],
-    [-.004,.070,.058,0,.044],[.024,.077,.071,0,.034],
-    [.049,.076,.083,0,.017],[.085,.065,.070,0,.014]],.3,38);
-  for(const s of [-1,1]){
-    oval(g,m.hair,s*.071,.011,-.011,.006,.026,.012);
-    oval(g,m.glass,s*.037,.002,-.085,.041,.023,.013).rotation.y=-s*.37;
-    cord(g,m.sole,.0038,[[s*.008,.022,-.103],[s*.046,.024,-.097],[s*.076,.016,-.060],
-      [s*.081,.011,.002],[s*.076,.008,.026],[s*.073,-.003,.029]]);
-    cord(g,m.mask,.00175,[[s*.057,-.023,-.068],[s*.076,-.012,-.04],[s*.081,-.001,-.013],[s*.077,.007,.018],
-      [s*.084,-.022,.026],[s*.071,-.037,.018],[s*.060,-.069,-.044]]);
+  skull.setIndex(ix);
+  // Rigid PPE moves with the skull. Each continuous fabric or lens panel
+  // runs left to right, with its upper edge at v=0.
+  function panel(material,rows,sample){
+    const n=44,xyz=[],tex=[],index=[];
+    for(let j=0;j<=rows;j++)for(let k=0;k<=n;k++){
+      const u=k/n,v=j/rows;
+      xyz.push(...sample(2*u-1,v));tex.push(u,v);
+      const a=j*(n+1)+k;
+      if(j&&k)index.push(a-n-2,a-n-1,a,a,a-1,a-n-2);
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+    geo.setAttribute('uv',new T.Float32BufferAttribute(tex,2));
+    geo.setIndex(index);geo.computeVertexNormals();
+    material.side=T.DoubleSide;
+    mesh(g,geo,material);
   }
-  oval(g,m.sole,0,.006,-.102,.011,.006,.006);
-  loft(g,m.mask,[[-.106,.025,.025,0,-.058],[-.097,.038,.034,0,-.065],
-    [-.086,.050,.044,0,-.063],[-.067,.060,.046,0,-.07],
-    [-.055,.063,.045,0,-.074],[-.039,.064,.042,0,-.078],
-    [-.025,.062,.04,0,-.078],[-.014,.043,.03,0,-.087],[-.005,.012,.012,0,-.103]],.09,40);
-  for(const y of [-.073,-.052,-.032])cord(g,m.glove,.0012,[[-.056,y+.004,-.087],
-    [-.033,y,-.11],[0,y-.003,-.12],[.033,y,-.11],[.056,y+.004,-.087]]);
-  loft(g,m.deep,[[.026,.085,.109,0,.004],[.031,.087,.110,0,.004],[.044,.088,.109,0,.004],
-    [.068,.084,.105,0,.004],[.085,.079,.096,0,.004],[.102,.066,.081,0,.004],
-    [.115,.050,.061,0,.004],[.122,.033,.039,0,.004],[.126,.004,.008,0,.004]],.11,48);
-  const brim=oval(g,m.deep,0,.029,-.097,.082,.0055,.068);
-  brim.rotation.x=-.135;
-  loft(g,m.seam,[[.03,.087,.110,0,.004],[.032,.0875,.111,0,.004]]);
-  oval(g,m.deep,0,.126,0,.008,.004,.009);
+  const span=(fn,count=16)=>Array.from({length:count+1},(_,i)=>fn(2*i/count-1));
+  // Fitted non-rigid mask: nose bridge and chin cup, tapering back to
+  // the cheeks. The two edges and the ear loops share their anchors.
+  const mask=[
+    // front y,z; side y,z; half width
+    [-.006,-.103,-.018,-.042,.0685],
+    [-.016,-.111,-.025,-.041,.069],
+    [-.029,-.117,-.032,-.040,.068],
+    [-.043,-.118,-.040,-.039,.066],
+    [-.060,-.116,-.050,-.038,.063],
+    [-.077,-.111,-.059,-.037,.060],
+    [-.091,-.104,-.065,-.036,.056],
+    [-.102,-.093,-.070,-.036,.0535],
+    [-.105,-.074,-.075,-.036,.0505],
+    [-.101,-.049,-.078,-.035,.0475],
+  ];
+  function maskPoint(u,i){
+    const [y,z,ty,tz,w]=mask[i];
+    const a=1.31*u,k=(1-Math.cos(a))/(1-Math.cos(1.31));
+    return [w*Math.sin(a)/Math.sin(1.31),y+k*(ty-y),z+k*(tz-z)-.0015*(1-Math.abs(u))**6];
+  }
+  panel(m.mask,mask.length-1,(u,v)=>maskPoint(u,Math.round(v*(mask.length-1))));
+  cord(g,m.mask,.00125,span(u=>maskPoint(u,0)));
+  for(const s of [-1,1])cord(g,m.mask,.0013,mask.map((_,i)=>maskPoint(s,i)));
+  cord(g,m.mask,.0012,span(u=>maskPoint(u,mask.length-1)));
+  // Low-profile curved shield, with clearance for the mask bridge.
+  function shield(u,v){
+    const a=1.28*u,k=(1-Math.cos(a))/(1-Math.cos(1.28));
+    const saddle=.022*ease(.28,.06,Math.abs(u));
+    const up=.020-.009*k,bottom=-.017+.009*k+saddle+.008*ease(.75,1,Math.abs(u));
+    return [.078*Math.sin(a)/Math.sin(1.28),up+v*(bottom-up),
+      -.103+.070*k-.0025*Math.sin(v*Math.PI)];
+  }
+  panel(m.glass,6,shield);
+  cord(g,m.sole,.0028,span(u=>shield(u,0)));
+  for(const s of [-1,1]){
+    cord(g,m.sole,.0026,[shield(s,0),[s*.079,.011,-.013],[s*.080,.012,.004],
+      [s*.079,.010,.019],[s*.078,.001,.028]]);
+    cord(g,m.mask,.00135,[maskPoint(s,0),[s*.074,-.006,-.012],[s*.078,.007,.005],
+      [s*.078,.006,.023],[s*.075,-.007,.032],[s*.071,-.027,.029],
+      [s*.073,-.037,.010],[s*.067,-.049,-.007],[s*.062,-.057,-.024],maskPoint(s,6)]);
+  }
+  // A fitted crown and curved visor, kept clear of the temple arms.
+  loft(g,m.deep,[[.025,.082,.103,0,.004],[.029,.084,.105,0,.004],[.042,.084,.105,0,.004],
+    [.063,.080,.100,0,.004],[.082,.073,.091,0,.004],[.100,.060,.076,0,.004],
+    [.114,.043,.054,0,.004],[.120,.028,.035,0,.004],[.124,.004,.006,0,.004]],.07,48);
+  const cap=m.deep.clone();
+  function visor(u,v){
+    const c=Math.sqrt(1-.84*u*u);
+    return [u*(.078-.010*v),.038-.012*u*u-.013*v*v,.004-c*(.102+.055*v)];
+  }
+  panel(cap,8,visor);
+  cord(g,cap,.0017,span(u=>visor(u,1)));
+  for(const s of [-1,1])cord(g,cap,.0015,[0,.25,.5,.75,1].map(v=>visor(s,v)));
+  oval(g,m.deep,0,.124,.004,.007,.003,.007);
   for(let i=0;i<6;i++){
     const a=Math.PI*i/3;
-    cord(g,m.seam,.00085,[[.088,.11,.033],[.085,.106,.069],[.078,.096,.086],
-      [.066,.082,.102],[.05,.061,.115],[.03,.036,.124],[.008,.009,.126]]
+    cord(g,cap,.00085,[[.084,.105,.030],[.084,.105,.042],[.08,.100,.063],
+      [.073,.091,.082],[.060,.076,.100],[.043,.054,.114],[.028,.035,.120],[.006,.008,.124]]
       .map(([x,z,y])=>[x*Math.cos(a),y,z*Math.sin(a)+.004]));
-    oval(g,m.seam,.081*Math.cos(a+.47),.076,.102*Math.sin(a+.47)+.004,.0025,.0025,.0025);
   }
-  // Rear adjustment strap.
-  cord(g,m.deep,.0057,[[-.032,.034,.106],[0,.034,.113],[.033,.034,.106]]);
-  block(g,m.leather,.014,.034,.113,.017,.011,.003);
   bake(g);
+  // Keep the skin as one mesh outside the rigid accessory batch.
+  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});
+  const face=mesh(g,skull,mat);face.name='头部与颈部 · hm08';
+  const inv=new T.Quaternion(),turn=new T.Quaternion(),shift=V(),p=V();
+  return function fitNeck(){
+    inv.copy(g.quaternion).invert();
+    turn.multiplyQuaternions(inv,torso.quaternion);
+    shift.subVectors(torso.position,g.position).applyQuaternion(inv);
+    for(const {i,w,rest,collar} of neck){
+      p.copy(collar).applyQuaternion(turn).add(shift).lerp(rest,1-w);
+      pos.setXYZ(i,p.x,p.y,p.z);
+    }
+    pos.needsUpdate=true;
+    skull.computeVertexNormals();skull.computeBoundingSphere();
+  };
 }
 
 function shoe(g,m){
@@ -232,7 +318,7 @@ export function createOperator(scene,settings={}){
     [-.085,.172,.134,0,.013],[-.052,.174,.135,0,.010],[.004,.17,.128],[.03,.16,.116]],.58);
   bake(hips);
   const torso=group(worker,'工装 · 上身');jacket(torso,m,c);
-  const head=group(worker,'头颈与防护');makeHead(head,m);
+  const head=group(worker,'头颈与防护');const fitNeck=makeHead(head,m,torso);
   function limb(s,arm){
     const root=group(worker,(s>0?'右':'左')+(arm?'臂':'腿'));
     const upper=group(root,arm?'上臂':'大腿'),fore=group(root,arm?'小臂':'小腿');
@@ -284,11 +370,13 @@ export function createOperator(scene,settings={}){
     const rot=new T.Quaternion().setFromAxisAngle(V(1,0,0),theta);
     const grip=local.clone().add(V(0,c.gripY,0).applyQuaternion(rot));
 
-    // Direct attention to the held probe, even between points.
-    head.position.copy(offset(0,.667,-.026));
+    // Let the eyes take the last part of the downward gaze. Keep the jaw
+    // forward of the collar as the shoulders lean into a far-row press.
+    head.position.copy(offset(0,.686,-.042));
     const target=grip.clone().sub(head.position);
-    const pitch=clamp(Math.atan2(-target.y,Math.hypot(target.x,target.z))*.70,.27,.73);
-    head.rotation.set(-pitch,-clamp(Math.atan2(target.x,-target.z)*.67,-.48,.48),.016,'YXZ');
+    const pitch=clamp(Math.atan2(-target.y,Math.hypot(target.x,target.z))*.41,.29,.435);
+    head.rotation.set(-pitch,-clamp(Math.atan2(target.x,-target.z)*.50,-.345,.345),.008,'YXZ');
+    fitNeck();
 
     // Set the grasp from the actual tool transform, never from a proxy.
     armR.glove.position.copy(grip);armR.glove.quaternion.copy(rot);
