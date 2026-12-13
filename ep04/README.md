@@ -73,4 +73,4 @@ node render.mjs video
 ffmpeg -framerate 30 -i frames/f%05d.jpg -c:v libx264 -pix_fmt yuv420p -crf 18 out.mp4
 ```
 
-这是程序化演示，不包含现场影像、真实模型推理或设备控制。红灯、检测框、状态和通过结果均为剧情模拟。口播、字幕与音乐不在此仓库。依赖：Three.js 0.187（MIT）、playwright-core 1.56（Apache-2.0）。
+这是程序化演示，不包含现场影像、真实模型推理或设备控制。红灯、检测框、状态和通过结果均为剧情模拟。下一期可参考[口播文字、SRT 字幕与制作步骤](production/README.md)。仓库不附视频、原声或音乐。依赖：Three.js 0.187（MIT）、playwright-core 1.56（Apache-2.0）。
