@@ -129,7 +129,7 @@ export function buildVision(scene,M,glowTex) {
   scene.add(cam2);
 
   const cam2Stand = new THREE.Group();
-  cam2Stand.position.set(-3.55, 0, 0.55);
+  cam2Stand.position.set(layout.cam2.to[0],0,layout.cam2.to[2]);
   const cam2Pole = cyl(0.012, 0.014, 1.75, M.alu, 12);
   cam2Pole.position.y = 0.875;
 
@@ -195,10 +195,18 @@ export function buildVision(scene,M,glowTex) {
 
   function moveSide(k){
     const {from,to,aim}=layout.cam2;
-    const [x,y,z]=from.map((v,i)=>THREE.MathUtils.lerp(v,to[i],k));
-    // Roll in front of the bins instead of passing the feet through them.
-    const stageZ=z+.485*Math.sin(Math.PI*k)**2;
-    cam2.position.set(x,y,stageZ);cam2.lookAt(...aim);
+    const {lerp,smoothstep}=THREE.MathUtils;
+    // Move the tripod around the bin before rolling it back along the left side.
+    const x=lerp(from[0],to[0],smoothstep(k,0,.78));
+    const y=lerp(from[1],to[1],k);
+    const stageZ=lerp(from[2],1.14,smoothstep(k,0,.32))
+      +(to[2]-1.14)*smoothstep(k,.73,1);
+    // Small transverse slide on the head: the lens, not just the rear casing,
+    // ends exactly in the same centre plane as the stand, while aiming at the part.
+    const dx=aim[0]-x,dy=aim[1]-y;
+    let z=stageZ;
+    for(let i=0;i<12;i++)z=stageZ-.12*(aim[2]-z)/Math.hypot(dx,dy,aim[2]-z);
+    cam2.position.set(x,y,z);cam2.lookAt(...aim);
     cam2Stand.position.set(x,0,stageZ);
     cam2Mount.position.y=y-.080;
     const extension=y-.095-.768;
@@ -211,6 +219,7 @@ export function buildVision(scene,M,glowTex) {
       attr.needsUpdate=true;line.geometry.computeBoundingSphere();
     });
   }
+  moveSide(1);
   return {rig,camG,camBody,lens,lensGlow,camLed,ledGlow,cam2,cam2Stand,
     cam2Led,cam2LedGlow,cam2Frustum,cam2LensPos,moveSide,frustum,zoneLine};
 }

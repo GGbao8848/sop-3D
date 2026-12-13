@@ -35,7 +35,8 @@ function segAt(t) {
 function applyCamera(t) {
   const s = segAt(t);
   camera.up.set(...(s.up || [0, 1, 0]));
-  camera.position.set(s.p[0], s.p[1], s.p[2]);
+  if(s.feed==='cam2')camera.position.copy(R.cam2LensPos);
+  else camera.position.fromArray(s.p);
   camera.lookAt(V3(s.q[0], s.q[1], s.q[2]));
   camera.fov = s.f;
   camera.updateProjectionMatrix();
@@ -78,7 +79,8 @@ function applyWorld(t) {
   R.cam2Stand.visible = feed !== 'cam2';
   R.cam2Frustum.visible = feed !== 'cam2';
   R.rig.visible = feed !== 'cam2';
-  for(const item of [R.desk,R.mon,R.cup,R.sw,R.camCable,R.deskLead])item.visible = feed !== 'cam2';
+  // The desk is now on the far side. Leave the complete assembly in both feeds.
+  R.camCable.visible=R.rig.visible;
 
   const k = smooth(T_CAM2_MOVE, T_CAM2_ON, t);
   R.moveSide(k);
@@ -115,6 +117,7 @@ function applyWorld(t) {
     s.tipMat.emissiveIntensity = done ? 2.0 : (isActive ? 3.2 : 0.9);
   }
 
+  R.checkComplete(t>=studHit(N_STUDS-1));
   R.pose(st,t);
   let glow = 0, glowPos = null;
   for (let i = 0; i < N_STUDS; i++) {
@@ -300,8 +303,8 @@ function updateHUD(t) {
 /* ---------------- frame ---------------- */
 function renderFrame(t) {
   t = clamp(t, 0, DUR);
-  applyCamera(t);
   applyWorld(t);
+  applyCamera(t);
   updateHUD(t);
   renderer.render(scene, camera);
 }
