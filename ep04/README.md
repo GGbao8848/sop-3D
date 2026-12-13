@@ -1,92 +1,68 @@
-# EP04《让红灯说话》Three.js 场景
+# EP04《让红灯说话》· 双机位检测工位
 
-SOP 合规检测第四集的数字孪生场景：双机位、四颗螺柱、工具红灯、P01–P04 顺序判定与 `SOP PASS` 落版。
+沿用 EP04 原片的绿色工作台、左侧电脑桌、俯拍框架、移动侧机、四点顺序和 136.4 秒分镜。在这套布局上重建了人物、工装、夹具和工具，并把可调整的部件拆开。
 
-![preview](docs/preview.jpg)
+| 工位全景 · 125 秒 | 侧拍 · 手套与指示灯 |
+| --- | --- |
+| ![工作台、侧机和顶部相机](docs/preview.jpg) | ![工人用套筒掰检第四颗螺柱，红灯亮起](docs/close.jpg) |
 
-## 规格
+## 启动与查看
 
-| 项 | 值 |
-|---|---|
-| 画幅 | 1440×1080（4:3） |
-| 时长 | 136.4 秒 |
-| 帧率 | 30 fps |
-| 渲染 | Playwright + Chrome，逐帧截图后 ffmpeg 编码 |
-| 依赖 | three 0.187、playwright-core 1.56 |
+用支持 WebGL 2 的浏览器和 Node.js 22。在仓库的 `ep04` 目录运行：
 
-## 场景内容
-
-- 工作台、夹具、模拟产品件（2.20×0.55），四颗螺柱；
-- **CAM 01**：上方俯拍，看整体操作顺序；
-- **CAM 02**：工作台左侧、约 1.85 米高、离台约 2 米，侧拍工具与红灯；
-- 工具面板下半段红色指示灯；红灯亮 = 该颗到位；
-- SOP 面板 P01–P04 逐行 `✓ 通过`，四颗完成弹出 `✓ SOP PASS 04/04`；
-- 含 CAM 02 从左前方移到左侧并抬高的过程。
-
-## 时间轴（约）
-
-| 时间 | 内容 |
-|---|---|
-| 0–12s | 全景开场，双机位与工作台 |
-| 12–26s | CAM 01 俯拍，红灯盲区 |
-| 26–41s | CAM 02 移位、抬高 |
-| 41–65s | 侧视机位、红灯可见、双机分工 |
-| 65–80s | 数据集面板（241 帧 / 单类 TOOL / YOLOX-Tiny） |
-| 80–96s | 红灯检测、黄色旋钮误识别与排除 |
-| 96–110s | 四颗螺柱逐颗 PASS，PASS 徽标 |
-| 110–136.4s | 数字孪生说明、下一步、落版 |
-
-## 文件
-
-| 文件 | 作用 |
-|---|---|
-| `index.html` | 舞台、HUD、字幕层、样式 |
-| `scene.js` | 三维场景：工作台、产品件、四颗螺柱、CAM 01/02、工具、工人、灯光 |
-| `main.js` | 136.4 秒时间轴：镜头、工具/工人动画、HUD、SOP 判定 |
-| `server.mjs` | 本地静态服务器 |
-| `render.mjs` | 逐帧/静帧渲染（Playwright） |
-| `render_range.mjs` | 指定时间段重渲染（用于局部改时间轴） |
-| `package.json` | 依赖与 `npm run serve` |
-
-## 运行
-
-```bash
-npm install
-node server.mjs
-# 浏览器打开 http://127.0.0.1:4173/?play
+```sh
+npm ci
+npm run serve
 ```
 
-`?t=56` 可直接看某一秒的静帧。
+- [按分镜播放](http://127.0.0.1:4173/?play) · 1440 × 1080，4:3，画面等比适配窗口。
+- [查看双机位](http://127.0.0.1:4173/?t=125) · 地址中的 `t` 是秒数，可直接改为 18（俯拍）、30（侧机移动）、38（手持工具亮灯）或 106.79（最后一个操作点）。
+- [自由检查模型](http://127.0.0.1:4173/?inspect&t=125) · 拖动旋转、滚轮缩放、右键平移，双击或按 Esc 复位。按 H 可隐藏或显示操作员。在这个模式下，HUD 与视锥暂时隐藏，原视频渲染入口不受影响。
 
-## 渲染
+## 从哪里改
 
-```bash
-# 静帧
-node render.mjs stills 0 36 56 106
+场景单位按米设置，Y 轴向上，+Z 是操作侧，-X 是侧机方向。数值用于三维讲解，并非现场测绘或标定结果。
 
-# 全片（30fps，0–136.4s）
-FPS=30 START=0 END=136.4 node render.mjs video
+| 文件 | 调整内容 |
+| --- | --- |
+| [layout.js](layout.js) | 台面、工件、四点坐标、双机位起止位置、握持角度、节拍和原片分镜 `SEGS`。 |
+| [scene.js](scene.js) | 装配各部件，返回给动画与 HUD 共用的场景对象。 |
+| [parts.js](parts.js) | 紧固件、倒角、回转体、金属拉丝和材料表。 |
+| [bench.js](bench.js) | 台架、独立控制桌、屏幕、PoE 和原场景道具。 |
+| [cameras.js](cameras.js) | 双机外壳与镜头。侧机升降杆随高度伸缩，移位时绕开周转箱。 |
+| [fixture.js](fixture.js) | 带通槽的 2.20 × 0.55 模拟件、四个压紧机构、焊柱螺纹与提示环。 |
+| [tool.js](tool.js) | 中空套筒、握把、顶部旋钮、侧向小屏和红灯。 |
+| [operator.js](operator.js) | `OPERATOR` 可改站位、身形、工装配色和握持偏移；`pose` 根据工具位姿反算四肢与脚步。 |
+| [sequence.js](sequence.js) | 绝对时间驱动的抬起、移位、套入、掰检和归位轨迹。 |
+| [lighting.js](lighting.js) | 原车间环境、照明强度与阴影。 |
+| [main.js](main.js)、[index.html](index.html) | 分镜播放、原版判定面板与工具标注。 |
+| [inspect.js](inspect.js) | 仅在自由检查模式加载的旋转与缩放控制。 |
+
+如果改了台面高度、工件尺寸或把手位置，请同步检查压头、操作员左手、握把与镜头的相对位置。调整操作节拍时，也要核对 HUD 的时间点。
+
+## 分镜与渲染
+
+0–12 秒为全景，12–26 秒俯拍，26–34 秒移动侧机，34–65 秒说明两机分工，65–80 秒展示数据集，80–96 秒区分旋钮和红灯。98 秒起，每 2.5 秒操作一颗，四个判定时刻分别为 98.62、101.12、103.62、106.12 秒。其后保留原片的说明与落版。
+
+使用原项目的 Playwright 渲染入口。将环境变量 `CHROME` 设为 Chrome 可执行文件路径；默认是 Windows 的 Chrome 安装路径。无需生成完整视频也可只导出静帧：
+
+```sh
+node render.mjs stills 125 106.79
 ```
 
-- `CHROME` 环境变量可指定 Chrome 路径；默认 `C:/Program Files/Google/Chrome/Application/chrome.exe`。
-- `OUT` 环境变量可指定帧输出目录；默认 `frames/`。
-- 编码示例：
+全片请显式设置 `END=136.4`，否则原脚本默认只渲染前 46 秒。以 PowerShell 为例：
 
-```bash
-ffmpeg -framerate 30 -i frames/f%05d.jpg -c:v libx264 -pix_fmt yuv420p -crf 18 out/ep04.mp4
+```powershell
+$env:FPS = "30"
+$env:START = "0"
+$env:END = "136.4"
+node render.mjs video
 ```
 
-## 局部重渲染
+仅重渲染一段可用 `node render_range.mjs 96 114.2`。合成示例：
 
-`render_range.mjs` 按全局帧号写入 `frames/`，适合只改某一段：
-
-```bash
-node render_range.mjs 96 114.2
+```sh
+ffmpeg -framerate 30 -i frames/f%05d.jpg -c:v libx264 -pix_fmt yuv420p -crf 18 out.mp4
 ```
 
-## 说明
-
-- 场景为程序化建模，不含实拍照片；
-- 工具、工人、产品件均为简化示意，不代表真实设备尺寸；
-- 成片中的口播、字幕和音乐不在本仓库；
-- 依赖许可证：three（MIT）、playwright-core（Apache-2.0）。
+这是程序化演示，不包含现场影像、真实模型推理或设备控制。红灯、检测框、状态和通过结果均为剧情模拟。口播、字幕与音乐不在此仓库。依赖：Three.js 0.187（MIT）、playwright-core 1.56（Apache-2.0）。

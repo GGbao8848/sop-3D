@@ -1,7 +1,10 @@
 import * as THREE from 'three';
-import { buildScene, PALETTE } from './scene.js';
+import {buildScene} from './scene.js';
+import {PALETTE,timeline,SEGS} from './layout.js';
+import {createSequence} from './sequence.js';
+import {setExposure} from './lighting.js';
 
-const W = 1440, H = 1080, DUR = 136.4;
+const W = 1440, H = 1080, DUR = timeline.duration;
 const $ = (id) => document.getElementById(id);
 
 /* ---------------- renderer ---------------- */
@@ -12,7 +15,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.10;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const R = buildScene();
 const { scene, camera } = R;
@@ -21,34 +24,10 @@ const N_STUDS = R.studs.length;
 /* ---------------- math ---------------- */
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const lerp = (a, b, t) => a + (b - a) * t;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-const X_AXIS = new THREE.Vector3(1, 0, 0);
 
-/* ---------------- timeline ---------------- */
-const T_CAM2_MOVE = 26.0, T_CAM2_ON = 34.0;
-const ST_T0 = 98.0, ST_DUR = 2.5;
-const SEQ_END = ST_T0 + N_STUDS * ST_DUR;   // 108.0
-const HOME = V3(0.0, 0.90, 0.72);
-const HOME_THETA = 0.18;
-const workerBase = V3(-0.16, 0, 0.82);
-const studHit = (i) => ST_T0 + i * ST_DUR + 0.62;
-
-/* ---------------- camera ---------------- */
-const SEGS = [
-  { t0: 0, t1: 12, p: [2.90, 2.40, 3.40], q: [0.10, 1.00, 0.30], f: 40 },
-  { t0: 12, t1: 26, p: [0.15, 3.45, 0.20], q: [0.10, 0.90, 0.35], f: 52, up: [0, 0, -1], feed: 'cam1' },
-  { t0: 26, t1: 34, p: [2.60, 2.00, 3.00], q: [-1.80, 1.35, 0.30], f: 40 },
-  { t0: 34, t1: 44, p: [-3.65, 1.87, 0.75], q: [-0.95, 1.02, 0.55], f: 22, feed: 'cam2' },
-  { t0: 44, t1: 55, p: [-3.65, 1.87, 0.75], q: [-0.30, 1.05, 0.35], f: 26, feed: 'cam2' },
-  { t0: 55, t1: 65, p: [-3.65, 1.87, 0.75], q: [0.00, 1.02, 0.30], f: 30, feed: 'cam2' },
-  { t0: 65, t1: 80, p: [2.30, 2.50, 3.00], q: [0.00, 1.00, 0.30], f: 40 },
-  { t0: 80, t1: 96, p: [-3.65, 1.87, 0.75], q: [-0.95, 1.05, 0.55], f: 22, feed: 'cam2' },
-  { t0: 96, t1: 114, p: [-3.65, 1.87, 0.75], q: [0.00, 1.02, 0.30], f: 30, feed: 'cam2' },
-  { t0: 114, t1: 119, p: [2.40, 2.60, 3.20], q: [0.00, 1.00, 0.30], f: 40 },
-  { t0: 119, t1: 132, p: [2.90, 2.20, 3.60], q: [0.00, 1.05, 0.30], f: 40 },
-  { t0: 132, t1: 136.4, p: [3.20, 2.40, 3.90], q: [0.00, 1.05, 0.30], f: 40 },
-];
+const {moveCamera:T_CAM2_MOVE,online:T_CAM2_ON,firstStud:ST_T0}=timeline;
+const {SEQ_END,studHit,toolState,ledOn}=createSequence(R.studs);
 function segAt(t) {
   for (const s of SEGS) if (t >= s.t0 && t < s.t1) return s;
   return SEGS[SEGS.length - 1];
@@ -63,104 +42,14 @@ function applyCamera(t) {
   camera.updateMatrixWorld();
 }
 
-/* ---------------- tool state ---------------- */
-function pressState(i, u) {
-  const b = R.studs[i].base;
-  let theta = 0, lift = 0;
-  if (u < 0.14) lift = 0.11 * (1 - smooth(0, 0.14, u));
-  else if (u < 0.62) theta = 0.36 * smooth(0.14, 0.34, u) * (1 - smooth(0.46, 0.62, u));
-  else if (u < 0.78) lift = 0.07 * smooth(0.62, 0.78, u);
-  else lift = 0.07;
-  return { i, theta, lift, pos: V3(b.x, b.y + lift, b.z) };
-}
-function homeState() { return { i: -1, theta: HOME_THETA, lift: 0, pos: HOME.clone() }; }
-function mixState(a, b, k) {
-  return { i: k < 0.5 ? a.i : b.i, theta: lerp(a.theta, b.theta, k), lift: lerp(a.lift, b.lift, k), pos: a.pos.clone().lerp(b.pos, k) };
-}
-function seqState(t) {
-  const n = clamp((t - ST_T0) / ST_DUR, 0, N_STUDS - 1e-6);
-  const i = Math.floor(n), u = n - i;
-  const b = R.studs[i].base;
-  let theta = 0, lift = 0;
-  const pos = V3(b.x, b.y, b.z);
-  if (u < 0.14) lift = 0.11 * (1 - smooth(0, 0.14, u));
-  else if (u < 0.62) theta = 0.36 * smooth(0.14, 0.34, u) * (1 - smooth(0.46, 0.62, u));
-  else if (u < 0.78) lift = 0.07 * smooth(0.62, 0.78, u);
-  else if (i < N_STUDS - 1) {
-    const nb = R.studs[i + 1].base;
-    const p = smooth(0.78, 1.0, u);
-    pos.x = lerp(b.x, nb.x, p);
-    pos.z = lerp(b.z, nb.z, p);
-    lift = 0.07 + 0.028 * Math.sin(Math.PI * p);
-  } else lift = 0.07;
-  pos.y = b.y + lift;
-  return { i, theta, lift, pos };
-}
-function toolState(t) {
-  if (t < 34.0) return homeState();
-  if (t < 35.5) return mixState(homeState(), pressState(0, 0), smooth(34.0, 35.5, t));
-  if (t < 37.5) return pressState(0, 0.62 * smooth(35.5, 37.5, t));
-  if (t < 39.5) return pressState(0, 0.62);
-  if (t < 41.0) return mixState(pressState(0, 0.62), homeState(), smooth(39.5, 41.0, t));
-  if (t < 79.5) return homeState();
-  if (t < 80.5) return mixState(homeState(), pressState(0, 0.5), smooth(79.5, 80.5, t));
-  if (t < 95.0) return pressState(0, 0.5);
-  if (t < 96.0) return mixState(pressState(0, 0.5), pressState(0, 0), smooth(95.0, 96.0, t));
-  if (t <= SEQ_END) return seqState(t);
-  if (t < SEQ_END + 1.3) return mixState(seqState(SEQ_END), homeState(), smooth(SEQ_END, SEQ_END + 1.3, t));
-  return homeState();
-}
-function gripWorld(s) { return V3(0, 0.245, 0).applyAxisAngle(X_AXIS, s.theta).add(s.pos); }
-function ledOn(t) {
-  if (t >= 37.5 && t < 39.2) return true;
-  if (t >= 88.0 && t < 90.0) return true;
-  for (let i = 0; i < N_STUDS; i++) {
-    const h = studHit(i);
-    if (t >= h && t < h + 0.85) return true;
-  }
-  return false;
-}
-
-/* ---------------- worker ---------------- */
-function workerX(t) {
-  const base = workerBase.x;
-  const t0 = R.studs[0].base.x - 0.10;
-  if (t < 33.0) return base;
-  if (t < 34.0) return lerp(base, t0, smooth(33.0, 34.0, t));
-  if (t < 41.0) return t0;
-  if (t < 42.2) return lerp(t0, base, smooth(41.0, 42.2, t));
-  if (t < 79.0) return base;
-  if (t < 80.0) return lerp(base, t0, smooth(79.0, 80.0, t));
-  if (t < 96.0) return t0;
-  if (t <= SEQ_END) {
-    const n = clamp((t - ST_T0) / ST_DUR, 0, N_STUDS - 1e-6);
-    const i = Math.floor(n), u = n - i;
-    const cur = R.studs[i].base.x - 0.10;
-    if (u < 0.78 || i === N_STUDS - 1) return cur;
-    const nxt = R.studs[i + 1].base.x - 0.10;
-    return lerp(cur, nxt, smooth(0.78, 1.08, u));
-  }
-  return lerp(R.studs[N_STUDS - 1].base.x - 0.10, base, smooth(SEQ_END, SEQ_END + 1.6, t));
-}
-function handTarget(t) {
-  if (t >= 33.5 && t <= 42.0) return gripWorld(toolState(t));
-  if (t >= 79.5 && t <= 96.0) return gripWorld(toolState(t));
-  if (t >= 95.5 && t <= SEQ_END + 1.6) return gripWorld(toolState(t));
-  return gripWorld(homeState());
-}
-
 /* ---------------- scene setup ---------------- */
 R.part.visible = true;
-R.part.position.y = 0.90;
+
 R.fixture.visible = true;
 R.fixture.scale.set(1, 1, 1);
 for (const c of R.clamps) c.arm.rotation.z = 0;
 R.worker.visible = true;
-R.worker.position.copy(workerBase);
-R.armR.glove.scale.set(0.88, 0.70, 0.96);
-R.armL.glove.scale.set(0.88, 0.70, 0.96);
-R.tool.visible = true;
-R.fixtureGhost.visible = false;
+R.tool.visible=true;
 R.frustum.visible = true;
 R.frustum.traverse((o) => { if (o.material && o.material.transparent) o.material.opacity = 0.14; });
 R.zoneLine.material.opacity = 0.26;
@@ -182,33 +71,17 @@ R.cam2LedGlow.material.opacity = 0.45;
 
 /* ---------------- world update ---------------- */
 function applyWorld(t) {
-  R.hemi.intensity = 0.62;
-  R.key.intensity = 3.20;
-  R.rim.intensity = 2.10;
-  R.warm.intensity = 5.20;
-  R.fillBack.intensity = 9.0;
-  R.fillLeft.intensity = 4.1;
-  R.deskLight.intensity = 3.2;
-  R.monLight.intensity = 1.7;
-  R.camSpot.intensity = 5.0;
-  R.inspect.intensity = 0;
-  R.closeLight.intensity = 0;
-
+  setExposure(R);
   const feed = segFeed(t);
   R.camG.visible = feed !== 'cam1';
   R.cam2.visible = feed !== 'cam2';
   R.cam2Stand.visible = feed !== 'cam2';
   R.cam2Frustum.visible = feed !== 'cam2';
   R.rig.visible = feed !== 'cam2';
-  R.desk.visible = feed !== 'cam2';
+  for(const item of [R.desk,R.mon,R.cup,R.sw,R.camCable,R.deskLead])item.visible = feed !== 'cam2';
 
   const k = smooth(T_CAM2_MOVE, T_CAM2_ON, t);
-  const cx = lerp(-1.25, -3.55, k);
-  const cy = lerp(1.10, 1.85, k);
-  const cz = lerp(0.95, 0.55, k);
-  R.cam2.position.set(cx, cy, cz);
-  R.cam2Stand.position.set(cx, 0, cz);
-  R.cam2.lookAt(0.15, 0.95, 0.35);
+  R.moveSide(k);
   const cam2On = t > T_CAM2_ON - 0.2;
   R.cam2Led.material.emissiveIntensity = cam2On ? 2.0 : 0.25;
   R.cam2LedGlow.material.opacity = cam2On ? 0.42 + 0.10 * Math.sin(t * 2.0) : 0;
@@ -242,16 +115,7 @@ function applyWorld(t) {
     s.tipMat.emissiveIntensity = done ? 2.0 : (isActive ? 3.2 : 0.9);
   }
 
-  const wx = workerX(t);
-  R.worker.position.set(wx, 0, workerBase.z);
-  const root = V3(wx, 0, workerBase.z);
-  const shR = root.clone().add(V3(0.205, 1.4, 0));
-  const shL = root.clone().add(V3(-0.205, 1.4, 0));
-  const hr = handTarget(t);
-  const hl = root.clone().add(V3(-0.10, 0.96, -0.22));
-  solveArm(R.armR, shR.clone().sub(root), hr.clone().sub(root), shR.clone().sub(root).add(V3(0.34, -0.22, 0.14)));
-  solveArm(R.armL, shL.clone().sub(root), hl.clone().sub(root), shL.clone().sub(root).add(V3(-0.38, -0.06, 0.14)));
-
+  R.pose(st,t);
   let glow = 0, glowPos = null;
   for (let i = 0; i < N_STUDS; i++) {
     const d = Math.abs(t - studHit(i));
@@ -262,36 +126,6 @@ function applyWorld(t) {
 }
 function studTop(i) { const b = R.studs[i].base; return V3(b.x, b.y + 0.075, b.z); }
 
-/* arm IK */
-const UP = V3(0, 1, 0);
-const _dir = new THREE.Vector3(), _perp = new THREE.Vector3();
-function solveArm(arm, shoulder, target, hint) {
-  const toT = target.clone().sub(shoulder);
-  let dist = toT.length();
-  if (dist < 1e-4) dist = 1e-4;
-  const L1 = arm.L1, L2 = arm.L2;
-  const reach = Math.min(dist, (L1 + L2) * 0.995);
-  const dir = toT.clone().normalize();
-  const cosA = clamp((L1 * L1 + reach * reach - L2 * L2) / (2 * L1 * reach), -1, 1);
-  const sinA = Math.sqrt(1 - cosA * cosA);
-  _perp.copy(hint).sub(shoulder).projectOnPlane(dir);
-  if (_perp.lengthSq() < 1e-6) _perp.copy(V3(0, 1, 0)).projectOnPlane(dir);
-  _perp.normalize();
-  const elbow = shoulder.clone().addScaledVector(dir, L1 * cosA).addScaledVector(_perp, L1 * sinA);
-  const handPos = shoulder.clone().addScaledVector(dir, reach);
-  placeSeg(arm.upper, shoulder, elbow);
-  placeSeg(arm.fore, elbow, handPos);
-  arm.elbow.position.copy(elbow);
-  arm.glove.position.copy(handPos);
-  arm.hand.copy(handPos);
-}
-function placeSeg(mesh, a, b) {
-  _dir.copy(b).sub(a);
-  const len = Math.max(1e-4, _dir.length());
-  mesh.position.copy(a).addScaledVector(_dir, 0.5);
-  mesh.quaternion.setFromUnitVectors(UP, _dir.clone().normalize());
-  mesh.scale.set(1, len, 1);
-}
 
 /* ---------------- HUD ---------------- */
 const dom = {
@@ -418,7 +252,7 @@ function updateHUD(t) {
     if (t < a || t > b) { chip.style.opacity = 0; continue; }
     const p = studTop(i);
     const [sx, sy] = project(p);
-    chip.style.transform = `translate3d(${sx.toFixed(1)}px,${(sy - 12).toFixed(1)}px,0) translate(-50%,-100%)`;
+    chip.style.transform = `translate3d(${(sx-73).toFixed(1)}px,${(sy + 7).toFixed(1)}px,0) translate(-100%,0)`;
     chip.style.opacity = Math.min(smooth(a, a + 0.15, t), 1 - smooth(b - 0.3, b, t)).toFixed(3);
   }
   dom.ptCount.textContent = `${String(hit).padStart(2, '0')} / 0${N_STUDS}`;
@@ -431,9 +265,10 @@ function updateHUD(t) {
   const showTool = feed && t > 33 && t < 114;
   op(toolBox, showTool ? 1 : 0);
   if (showTool) {
+    const top=R.tool.localToWorld(V3(0,.295,0));
     placeBox(toolBox,
-      V3(st.pos.x - 0.06, st.pos.y - 0.015, st.pos.z - 0.06),
-      V3(st.pos.x + 0.06, st.pos.y + 0.31, st.pos.z + 0.06));
+      V3(st.pos.x-.043,st.pos.y+.003,Math.min(top.z,st.pos.z)-.036),
+      V3(st.pos.x+.043,top.y+.016,Math.max(top.z,st.pos.z)+.036));
   }
   const fixOn = t > 80.5 && t < 95.5;
   op(knobBox, fixOn ? 1 - smooth(89.0, 89.4, t) : 0);
@@ -452,7 +287,8 @@ function updateHUD(t) {
   const tagOn = feed === 'cam2' && t > 34 && t < 114;
   if (tagOn) {
     const [sx, sy] = project(ledP);
-    ledTag.style.transform = `translate3d(${sx.toFixed(1)}px,${(sy - 14).toFixed(1)}px,0) translate(-50%,-100%)`;
+    const left=clamp(sx-89,180,W-120);
+    ledTag.style.transform = `translate3d(${left.toFixed(1)}px,${sy.toFixed(1)}px,0) translate(-100%,-50%)`;
     ledTag.style.opacity = ledOn(t) ? 1 : 0.45;
     ledTag.innerHTML = ledOn(t) ? 'RED LED <b>ON</b>' : 'RED LED · OFF';
   } else ledTag.style.opacity = 0;
@@ -473,10 +309,24 @@ window.renderFrame = renderFrame;
 window.__ready = false;
 
 const params = new URLSearchParams(location.search);
+
+// Match the original 4:3 recording frame at any screen size. The canvas stays
+// at native resolution; labels are transformed with the same stage.
+function fit() {
+  const scale=Math.min(window.innerWidth/W,window.innerHeight/H);
+  $('stage').style.transform='scale('+scale+')';
+}
+addEventListener('resize',fit);
+fit();
 (async () => {
   try { await document.fonts.ready; } catch (e) {}
   renderFrame(params.has('t') ? (parseFloat(params.get('t')) || 0) : 0);
   window.__ready = true;
+  if(params.has('inspect')){
+    const {inspect}=await import('./inspect.js');
+    inspect(R,renderer,params);
+    return;
+  }
   if (params.has('play')) {
     const t0 = performance.now();
     const loop = () => {
