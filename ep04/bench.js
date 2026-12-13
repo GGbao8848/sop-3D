@@ -192,8 +192,22 @@ export function buildConsole(scene,M) {
   cup.add(handle);
   desk.add(cup);
 
+  const bin = layout.floorBin ? createFloorBin(M, layout.floorBin) : null;
+  if (bin) scene.add(bin);
+
+  const carton = new THREE.Group();
+  carton.position.set(2.2, 0, -0.2);
+  carton.rotation.y = -0.15;
+  carton.add(box(0.46, 0.36, 0.4, M.carton, 0, 0.18, 0));
+  carton.add(box(0.47, 0.004, 0.06, std(0xb9a179, { roughness: 0.7 }), 0, 0.362, 0));
+  scene.add(carton);
+
+  return {desk,mon,screen,checkComplete,pc,sw,ports,pwrLed,cup,deskLead,camCable,bin,carton};
+}
+
+function createFloorBin(M, position) {
   const bin = new THREE.Group();
-  bin.position.set(-2.62, 0.0, 0.55);
+  bin.position.set(...position);
 
   bin.add(box(.62,.023,.46,M.blueBin,0,.0115,0,.004));
   for (const sign of [-1,1]){
@@ -205,14 +219,5 @@ export function buildConsole(scene,M) {
       bin.add(box(.023,.013,.463,M.blueBin,.309*sign,y,0,.003));
     }
   }
-  scene.add(bin);
-
-  const carton = new THREE.Group();
-  carton.position.set(2.2, 0, -0.2);
-  carton.rotation.y = -0.15;
-  carton.add(box(0.46, 0.36, 0.4, M.carton, 0, 0.18, 0));
-  carton.add(box(0.47, 0.004, 0.06, std(0xb9a179, { roughness: 0.7 }), 0, 0.362, 0));
-  scene.add(carton);
-
-  return {desk,mon,screen,checkComplete,pc,sw,ports,pwrLed,cup,deskLead,camCable,bin,carton};
+  return bin;
 }

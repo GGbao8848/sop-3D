@@ -14,6 +14,7 @@ export const layout = {
   studs: [[-.85,.15],[.85,.15],[.85,-.15],[-.85,-.15]],
   // Far side from the operator: bench back is z=-.85, desk front z=-.94.
   desk: [.46,0,-1.30],
+  floorBin: null, // Optional [x,y,z]. Leave offstage for all EP04 shots.
   display: {yaw:-11,tilt:8}, // degrees, turns left towards operator, tilted up
   cam1: {position:[.15,2.27,-.12], aim:[.15,.85,.78]},
   // CAM 02: both the mast and the optical centre finish on the z=0 mid-plane.
