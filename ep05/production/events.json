@@ -1,0 +1,17 @@
+{
+  "fictional": true,
+  "title": "灯亮六次，怎么还漏了一颗？",
+  "duration": 12,
+  "fps": 30,
+  "targets": ["A", "B", "C", "D", "E", "F"],
+  "flashes": [
+    { "second": 0.6, "target": "A" },
+    { "second": 1.7, "target": "B" },
+    { "second": 2.8, "target": "C" },
+    { "second": 3.9, "target": "C" },
+    { "second": 5, "target": "E" },
+    { "second": 6.1, "target": "F" }
+  ],
+  "reviewStart": 7.2,
+  "reveal": 9.6
+}
