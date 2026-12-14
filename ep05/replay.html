@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EP05 · 六次亮灯｜模拟演示</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#050c14;color:#f5f7ff;display:grid;place-content:center;height:100dvh;font-family:"Microsoft YaHei",sans-serif}
+  canvas{width:min(100vw,calc((100dvh - 56px)*4/3));height:auto;display:block}
+  footer{display:flex;align-items:center;gap:14px;padding:8px 12px;min-height:50px}
+  input{flex:1;accent-color:#54e6d0}
+  button{background:#16353c;color:#a5fdec;border:1px solid #34575a;padding:7px 18px;border-radius:6px;cursor:pointer}
+  output{font:14px Consolas,monospace}
+</style>
+<canvas width="1440" height="1080" aria-label="六次模拟亮灯，对应五个不同位置"></canvas>
+<footer><button>暂停</button><input type="range" aria-label="时间" min="0" max="12" step=".01" value="0"><output></output></footer>
+<script type="module">
+import {makeFilm} from './film.mjs';
+const data=await (await fetch('./production/events.json')).json();
+const render=makeFilm(document.querySelector('canvas'),data);
+const btn=document.querySelector('button'),range=document.querySelector('input'),clock=document.querySelector('output');
+let playing=!location.search.includes('render'),t=0,prev=performance.now();
+function draw(){render(t);range.value=t; clock.value=t.toFixed(2)+' / '+data.duration;btn.textContent=playing?'暂停':'播放'}
+btn.onclick=()=>{playing=!playing;draw()};
+range.oninput=()=>{t=+range.value;playing=false;draw()};
+function tick(n){if(playing){t=(t+Math.min(.1,(n-prev)/1000))%data.duration;draw()}prev=n;requestAnimationFrame(tick)}
+window.renderFrame=v=>{playing=false;t=v;draw()};
+draw();window.__ready=true;requestAnimationFrame(tick);
+</script></html>
