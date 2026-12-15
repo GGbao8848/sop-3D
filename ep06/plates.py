@@ -20,6 +20,10 @@ with sync_playwright() as web:
   one('plateortho000','plate',0,0,'ortho');one('platetop000','plate',0,0,'top');one('usemacro056','use',0,.56,'macro')
  if mode=='test':
   for i,(kind,v,view) in enumerate([('use',.58,'side'),('use',.58,'top'),('use',.1,'mid'),('use',.56,'macro'),('use',.55,'lamp'),('plate',0,'top'),('orbit',.5,'wide'),('studs',.6,'side'),('inspect',.3,'side'),('use',.3,'ortho'),('wide',.55,'wide'),('use',.65,'mid')]):one('test%02d'%i,kind,0,v,view)
+ if mode=='preview' or mode=='render':
+  for camera in ['all_top','all_angle','all_side']:one(camera+'000','plate',0,0,camera)
+ if mode=='cover':
+  for v in ['coverH','coverV']:one(v,'use',0,.57,v)
  if mode=='render':
   for kind,view,v in [('plate','top',0),('plate','mid',0),('plate','ortho',0),('plate','side',0),('wide','wide',0),('orbit','wide',.71),('studs','side',.69),('inspect','side',.47),('use','mid',.08),('use','macro',.56),('use','lamp',.56),('use','lamp',.34)]:
    one(kind+view+f'{int(v*100):03}',kind,0,v,view)

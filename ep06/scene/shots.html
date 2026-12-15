@@ -5,7 +5,7 @@ const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:fal
 document.body.append(r.domElement);const W=+location.search.substring(1)||900;
 r.setSize(W,W);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.37;
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
-R.key.shadow.mapSize.set(1024,1024); Object.assign(R.key.shadow.camera,{left:-1.35,right:1.35,top:1.35,bottom:-1.35});R.key.shadow.camera.updateProjectionMatrix();
+R.key.shadow.mapSize.set(W>900?2048:1024,W>900?2048:1024); Object.assign(R.key.shadow.camera,{left:-1.35,right:1.35,top:1.35,bottom:-1.35});R.key.shadow.camera.updateProjectionMatrix();
 R.key.target.position.set(-.4,.935,.4);scene.add(R.key.target);
 for(let ob of [R.worker,R.fixture,R.tool,R.part]) ob.visible=true;for(let c of R.clamps)c.arm.rotation.z=0;
 for(let ob of [R.frustum,R.cam2Frustum,R.zoneLine])ob.visible=false; R.moveSide(1);
@@ -28,7 +28,7 @@ let bench=kind=='orbit'||kind=='wide'; for (let ob of [R.camG,R.rig,R.cam2,R.cam
 R.worker.visible=R.tool.visible=!['plate','inspect','studs'].includes(kind);R.key.shadow.camera.updateProjectionMatrix();
 C.up.set(0,1,0);
 let [x,y,z]=s.base.toArray(),cam=[x-.68,1.332,z-.283],look=[x,1.117,z+.027],f=36;
-if(view=='top'){cam=[-.4,2.14,.413];look=[-.4,.935,.413];C.up.set(0,0,-1);f=33}
+if(view=='top'){let k=(i===2?-.17:-.40);cam=[k,2.14,.413];look=[k,.935,.413];C.up.set(0,0,-1);f=33}
 if(view=='ortho'){cam=[-.53,1.91,-.11];look=[-.4,.93,.4];C.up.set(0,0,-1);f=38}
 if(view=='mid'){cam=[-.4-.74,1.34,.4-.85];look=[-.4,1.10,.4];f=32;}
 if(kind=='inspect'){cam=[-.4-1.04+.21*v,1.3+.17*v,-.02+.31*v];look=[-.4,.974,.41]; f=32;}
@@ -37,7 +37,14 @@ if(kind=='orbit'){cam=[1.22-v*3.55,2.01+v*.38,-2.16+v*.21];look=[-.34,1.17,.38];
 if(kind=='wide'){cam=[-2.22,2.48,2.01];look=[-.34,1.17,.38];f=49;}
 if(view=='macro'){cam=[x-.38,1.167,z-.086];look=[x,1.054,z+.018];f=44;}
 if(view=='lamp'){cam=[x-.23,1.135,z-.056];look=[x,1.123,z+.031];f=35;}
-C.position.set(...cam);C.lookAt(...look);C.aspect=1;C.fov=f;C.updateProjectionMatrix();C.updateMatrixWorld();
+if(view=='all_top'){cam=[0,3.8,.4];look=[0,.935,.4];C.up.set(0,0,-1);f=47;}
+if(view=='all_angle'){cam=[.38,2.42,-1.63];look=[0,.955,.4];f=52;}
+if(view=='coverH'||view=='coverV'){
+const v=view=='coverV'; r.setSize(v?1080:1440,v?1440:1080);scene.background.setHex(0x0b1621);scene.fog=new T.Fog(0x0c1923,1.15,9);
+cam=[x-.781,1.448,z-.22];look=[x-(v?.19:.143),v?1.22:1.196,z+.053];f=v?40:30;
+}
+if(view=='all_side'){cam=[-.47,1.67,-1.94];look=[0,.973,.42];f=48;}
+C.position.set(...cam);C.lookAt(...look);C.aspect=(view=='coverH'||view=='coverV')?r.domElement.width/r.domElement.height:1;C.fov=f;C.updateProjectionMatrix();C.updateMatrixWorld();
 r.render(scene,C);
 return {pin:R.studs.map(s=>proj(s.base)),tip:R.studs.map(s=>proj(s.tip.getWorldPosition(p3()))),lamp:proj(R.toolLed.getWorldPosition(p3())),lower:proj(R.tool.localToWorld(p3(0,.018,0))),upper:proj(R.tool.localToWorld(p3(0,.294,0))),led,jpeg:r.domElement.toDataURL('image/jpeg',.953).split(',')[1]};
 }

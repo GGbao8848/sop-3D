@@ -3,7 +3,7 @@ import numpy as np, cv2 as cv, sys, os, json, math, subprocess, functools
 from PIL import Image, ImageDraw, ImageFont
 from pathlib import Path
 cv.setNumThreads(1); tau=math.tau; cache=functools.lru_cache
-S=int(os.getenv('SIZE','540'));F=S/540;Q=lambda x:round(x*F);P=lambda xy:(Q(xy[0]),Q(xy[1]))
+S=int(os.getenv('SIZE','1080'));F=S/540;Q=lambda x:round(x*F);P=lambda xy:(Q(xy[0]),Q(xy[1]))
 def rgb(h):return tuple(bytes.fromhex(h)[::-1])
 white,ink,ice,mint,yellow,orange,red,blue,sea,muted=map(rgb,['ffffff','102239','e1fbff','49f4ab','ffce4d','ff8831','fe474a','176fea','034b54','a1bacb'])
 A=cv.LINE_AA
@@ -144,7 +144,9 @@ def shift(t,correct=False,side=False,variant=0):
  b=ease(t,1.65,2.29) if correct else 0
  im,d=cam(k,z,x,y,270+dx,270+dy)
  pts=d['pin'];disp=np.array([dx,dy])*(1-b)
- for j,p in enumerate(pts[:4]):
+ for j in [0,1,2,3]:
+  p=pts[j]
+  if any(p < -12) or any(p > 552):continue
   if not side and variant==2 and j!=0:disp=np.zeros(2)
   if np.linalg.norm(disp)>7:
    circle(im,p,16,white,2)
@@ -160,8 +162,8 @@ def chat(t,duration,kind):
   source=shift(2,False,True);bg,_=cam('platemid000',1.12+t*.02)
   request='侧面这段也试试，换个位置呢？';reply='换组参照点，再拿原片复查。';author='Codex';fn='侧面回放.mp4'
  else:
-  source,_=cam('platetop000');bg,_=cam('widewide000',1.14+t*.043)
-  index_all(source,cam('platetop000')[1],4)
+  source,_=cam('all_top000');bg,_=cam('widewide000',1.14+t*.043)
+  index_all(source,cam('all_top000')[1],4)
   request='排 11 个号。查过亮绿，没查留黄。';reply='接上回放了，来试一遍。';author='Codex';fn='点位示意.png'
  f=out(t/.34)*(1-ease(t,duration-.3,duration));move=45*(1-f)
  cloud=mix(bg,blur(bg,15),f);layer=cloud.copy()
@@ -183,7 +185,8 @@ def chat(t,duration,kind):
  return mix(cloud,layer,f)
 def sidecheck(t):
  m,d=cam('platemid000',1.303+t*.014,285,341);offset=np.array([-55,38])*(1-ease(t,1.53,2.81))
- for j,p in enumerate(d['pin'][:4]):
+ for j in [0,1,2,3,5]:
+  p=d['pin'][j]
   a=d['tip'][j];b=p+offset
   line(m,b,a+offset,ink,4);line(m,b,a+offset,mint if t>=2.72 else red,2)
   ret(m,b,16,mint if t>=2.72 else red,t-2.81)
@@ -194,11 +197,11 @@ def index_all(im,d,t,done=()):
  for n,k in enumerate(targets):
   if t<.12+n*.156:continue
   x,y=d['pin'][k];col=mint if n in done else yellow;dt=t-.12-n*.156
-  ret(im,d['pin'][k],17,col,dt)
+  ret(im,d['pin'][k],11,col,dt)
   if n in done:
-   line(im,(x-8,y+17),(x+8,y+17),mint,3)
-  rr(im,x-14,y-34,28,18,6,ink)
-  text(im,f'{n+1:02}',x,y-25,12,col)
+   line(im,(x-6,y+11),(x+6,y+11),mint,3)
+  rr(im,x-11,y-26,22,15,5,ink)
+  text(im,f'{n+1:02}',x,y-18,11,col)
 def row(im,done=(),at=1,new=-1,y=392):
  left=9;w=43;gap=5
  for j in range(11):
@@ -212,7 +215,7 @@ def sop(j,t,dur,kind):
   v=np.interp(t,[0,1.32,2.45,2.95,3.64,4.91,5.55,dur],[0,.16,.34,.55,.68,.91,1,1])
  else:v=np.interp(t,[0,.48,1.25,1.65,2.5,3.2,4.3,dur],[0,.16,.34,.55,.68,.86,1,1])
  a,u=pair(j,v,t-(2.95 if delay else 1.65),gate=(t>=ver or kind=='repeat'));im=np.full((S,S,3),ink,np.uint8)
- if kind=='intro':u,d=cam('platetop000',1+t*.009);a,_=cam('plateside000')
+ if kind=='intro':u,d=cam('all_top000',1+t*.007);a,_=cam('plateside000')
  if kind=='intro':
   index_all(u,d,t)
  # live views: retain a neutral control rail, not a dashboard.
@@ -222,7 +225,7 @@ def sop(j,t,dur,kind):
  rr(im,x-3,13,151,151,5,white) if kind!='intro' else None
  paste(im,a,x,16,145,145) if kind!='intro' else None
  if kind!='intro' and .54<=v<.79:circle(im,(x+12,29),5,red)
- if kind=='intro':status='只查这 11 颗' if t<2.5 else '黄色待查，绿色查过'
+ if kind=='intro':status='20 颗里，只查这 11 颗' if t<2.5 else '黄色待查，绿色查过'
  elif delay:
   if t<2.94:status='盯住 03，先别看灯'
   elif t<4.15:status='灯已经亮了'
@@ -236,7 +239,7 @@ def sop(j,t,dur,kind):
  if j==1 and t>=ver:done.append(1)
  if delay:done=[0,1]+([2] if t>=ver else [])
  if t>ver and kind in ('pass','delay') and t<ver+.65:
-  circle(im,[(85,293),(370,289),(370,93)][j],14,mint);ticks(im,*[(85,293),(370,289),(370,93)][j],13,ink,2.6)
+  pulse=lerp(14,22,math.sin(math.pi*sat((t-ver)/.65)));circle(im,(30+48*j,415),pulse,mint,2)
  row(im,done,t-ver,j if kind in ('pass','delay') else -1)
  if delay:
   tag(im,'延迟示意 · 非实测',199,333,white,ink,14,'r')
@@ -246,26 +249,24 @@ def sop(j,t,dur,kind):
 def scene(t):
  k=int(np.searchsorted(cuts,t,side='right'))-1;q=t-cuts[k];dur=cuts[k+1]-cuts[k];p=q/dur;z=ease(p)
  if k==0:
-  im,d=shot('p0side',np.interp(q,[0,.27,.58,1.3,1.81,2.4],[.23,.335,.55,.68,.84,.96]),1.072+.09*z,271,289)
-  pp=d['pin'][0];c=mint if q>.64 else yellow
-  ret(im,pp,35,c,q-.64,1);line(im,pp+(-31,-13),pp+(-83,-63),ink,5);line(im,pp+(-31,-13),pp+(-83,-63),c,2)
-  x,y=pp+(-119,-72)
-  rr(im,x-42,y-26,84,52,13,c);text(im,'01',x-11,y,26,ink)
-  if q>.64:ticks(im,x+19,y,14,ink)
-  else:circle(im,(x+19,y),7,ink,2)
-  text(im,'AI 盯住这颗',25,102,25,white,'l',edge=1.5)
-  if .59<q<1.53:light(im,d['lamp'],q-.59)
+  # Cold open: moving tool and its tracking box, not a title card.
+  at=np.interp(q,[0,.27,.58,1.3,1.81,2.4],[.23,.335,.55,.68,.84,.96])
+  im,d=shot('p0side',at,1.050+.043*z,282,289)
+  detector(im,d,.6+q)
+  text(im,'我带',31,121,34,white,'l',edge=1.6)
+  text(im,'GPT-6.3',31,177,44,mint,'l',edge=2)
+  text(im,'进车间',32,223,33,white,'l',edge=1.6)
+  if q>.74:tag(im,'模型部署',29,493,ink,mint,17)
  elif k==1:
-  im,d=cam('platetop000',1.62+p*.21,212,332)
-  point=d['pin'][0];off=point+np.array([110,-78])*ease(q,.13,.64)
-  ID(im,off,0,red,q-.77,1,37)
-  if q>.64:ret(im,point,31,white,q-.64);line(im,point+(27,-16),off+(-26,19),ink,2)
-  cap(im,'圈偏了，查的是哪颗？')
+  # Equipment: cut from live box to the indicator being tuned/checked.
+  im,d=cam('uselamp034' if q<.61 else 'uselamp056',1.075+.09*z,305,272)
+  if q>=.61:light(im,d['lamp'],q-.61)
+  tag(im,'设备调试',29,493,ink,mint,17)
  elif k==2:
-  im,d=cam('plateortho000',1.01+.14*z,270,270)
-  vign(im);vign(im)
-  text(im,'我带 GPT-6.3 进车间',30,421+20*(1-out(q/.4)),32,white,'l',edge=1.5)
-  text(im,'让电脑认准我查了哪颗螺丝',31,470,24,mint,'l',edge=1.2,alpha=out((q-.44)/.32))
+  # Verification: a real, readable causal sequence inside the synthetic demo.
+  im=sop(0,q+.27,4.57,'pass')
+  tag(im,'现场验证',23,345,ink,mint,17)
+  text(im,'三维模拟',275,24,14,white,edge=1.25)
  elif k==3:
   im,d=shot('p0side',.12+.75*p,1.04+.04*z,270,270)
   detector(im,d,q);cap(im,'上集，AI 学会了找工具')
@@ -314,13 +315,13 @@ def scene(t):
    else:ID(m,d['pin'][idx],idx,red if idx==4 else mint,q-4.37,idx==1,34,idx==4)
    im[:Q(375)]=crop(m,86,375)
  elif k==23:
-  im,d=cam('platetop000',1+.06*z)
+  im,d=cam('all_top000',1+.031*z)
   index_all(im,d,q,[0,1])
-  cap(im,'查过哪颗、还差哪颗，一眼就知道')
+  cap(im,'沿整块工件分布，不是只查中间')
   if q>3:
    pos=d['pin'][2];ret(im,pos,36+4*math.sin(q*6),white,(q-3)%.8)
  elif k==24:
-  im,d=cam('p2top034',1.45+.33*z,346,206)
+  im,d=cam('p2top034',1.45+.33*z,415,206)
   ID(im,d['pin'][2],2,yellow,q%.96,1,40);cap(im,'不过，再盯一下 03')
  elif k==25:im=sop(2,q,dur,'delay')
  elif k==26:
@@ -348,7 +349,7 @@ def frame(i):
  return im
 def segment(i):
  begin=i*360;end=begin+360;os.makedirs('work',exist_ok=True)
- ff=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{S}x{S}','-r','30','-i','-','-an','-threads','2','-c:v','libx264','-crf','21' if S==540 else '17','-preset','veryfast','-pix_fmt','yuv420p','-g','60','-movflags','+faststart',f'work/cut{S}_{i:02}.mp4'],stdin=subprocess.PIPE)
+ ff=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{S}x{S}','-r','30','-i','-','-an','-threads','2','-c:v','libx264','-crf','21' if S==540 else '19','-preset','veryfast','-maxrate','4200k','-bufsize','8400k','-pix_fmt','yuv420p','-g','60','-movflags','+faststart',f'work/cut{S}_{i:02}.mp4'],stdin=subprocess.PIPE)
  for j in range(begin,end):ff.stdin.write(frame(j).tobytes())
  ff.stdin.close();assert ff.wait()==0;print('segment',i,flush=True)
 if __name__=='__main__':
@@ -362,4 +363,4 @@ if __name__=='__main__':
  else:
   with mp.Pool(int(os.getenv('JOBS','3'))) as pool:pool.map(segment,range(12),chunksize=1)
   open('work/conform.txt','w').write(''.join(f'file cut{S}_{k:02}.mp4\n' for k in range(12)))
-  subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i','work/conform.txt','-i','score.wav','-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','160k','-movflags','+faststart',f'export/EP06_11plus3_{S}p.mp4'],check=True)
+  subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i','work/conform.txt','-i','score.wav','-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','160k','-movflags','+faststart',f'export/EP06_20颗_{S}p.mp4'],check=True)

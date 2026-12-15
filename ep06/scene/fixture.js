@@ -40,18 +40,19 @@ export function buildFixture(scene,M,glowTex) {
     fixture.add(c.group);clamps.push(c);
   }
   scene.add(fixture);
-  const part=new THREE.Group();part.name='模拟产品件';
+  const part=new THREE.Group();part.name='虚构展示工件';
   part.position.set(0,base,centerZ);
   part.add(diePanel(M));
   const STUDS=[];
   const studPlan=layout.studs;
   const markMats = [];
-  const satin=M.steel.clone();satin.color.setHex(0x677588);satin.roughness=.67;
+  const silver=new THREE.MeshStandardMaterial({color:0xe2e0dc,metalness:.66,roughness:.35});
+  const satin=new THREE.MeshStandardMaterial({color:0x19191a,metalness:.08,roughness:.87,envMapIntensity:.34});
   for (const [idx,[x,z]] of studPlan.entries()) {
-    const body=idx===4||idx>=12?satin:M.steel;
+    const body=idx===4||idx>=12?satin:silver;
     const g = new THREE.Group();
     g.position.set(x, thickness, z);
-    const weld = cyl(0.018, 0.022, 0.009, M.partDark, 14);
+    const weld = cyl(0.018, 0.022, 0.009, body, 22);
     weld.position.set(x, thickness + .0045, z);
     part.add(weld);
     const stud = cyl(0.0088, 0.0098, 0.052, body, 14);
@@ -64,7 +65,7 @@ export function buildFixture(scene,M,glowTex) {
       crests.push(V(Math.cos(a)*r,.013+i*.00048,Math.sin(a)*r));
     }
     const helix=new THREE.CatmullRomCurve3(crests);
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(helix,144,.00064,5,false),M.aluDark));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(helix,144,.00064,5,false),body));
     const cap = cyl(0.0115, 0.0115, 0.004, body, 14);
     cap.position.y = 0.062;
     g.add(cap);
@@ -85,7 +86,7 @@ export function buildFixture(scene,M,glowTex) {
     halo.position.set(x, thickness+.0002, z);
     part.add(halo);
     const tipMat = new THREE.MeshStandardMaterial({
-      color: 0x111111, emissive: PALETTE.amber, emissiveIntensity: 1.1, roughness: 0.4,
+      color:body.color, metalness:body.metalness, roughness:body.roughness, envMapIntensity:body.envMapIntensity,
     });
     const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 10, 10), tipMat);
     tip.position.y = 0.066;

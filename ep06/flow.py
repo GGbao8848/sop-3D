@@ -7,7 +7,7 @@ keys=[0,12,16,20,24,28,31,34,40,44,48,52,56,68,72,76,79,83,86,90,94,97,100]
 os.makedirs('tween',exist_ok=True)
 def prep(name):
  folder=Path('rush')
- for retry in range(360):
+ for retry in range(720):
   if all((folder/f'{name}{k:03}.json').exists() for k in keys):break
   time.sleep(1)
  f=cv.DISOpticalFlow_create(cv.DISOPTICAL_FLOW_PRESET_MEDIUM)
@@ -17,8 +17,8 @@ def prep(name):
   return cv.imread(root+'.jpg'), json.load(open(root+'.json'))
  a,A=read(0);w=a.shape[0];grid=np.dstack(np.meshgrid(np.arange(w),np.arange(w))).astype('float32')
  def field(a,b):
-  gray=lambda im:cv.cvtColor(cv.resize(im,(360,360)),cv.COLOR_BGR2GRAY)
-  return cv.resize(f.calc(gray(a),gray(b),None),(w,w))*w/360.
+  gray=lambda im:cv.cvtColor(cv.resize(im,(480,480)),cv.COLOR_BGR2GRAY)
+  return cv.resize(f.calc(gray(a),gray(b),None),(w,w))*w/480.
  for u,v in zip(keys,keys[1:]):
   b,B=read(v)
   fa=field(a,b);fb=field(b,a)
