@@ -103,7 +103,10 @@ def pointer(im,x,y,click=1):
 def crop(im,y,h):return im[Q(y):Q(y+h)]
 def paste(im,m,x,y,w,h):
  a,b=Q(x),Q(y);u,v=Q(x+w),Q(y+h)
- im[b:v,a:u]=cv.resize(m,(u-a,v-b),interpolation=cv.INTER_AREA if m.shape[1]>u-a else cv.INTER_LINEAR)
+ aa,bb,uu,vv=max(0,a),max(0,b),min(im.shape[1],u),min(im.shape[0],v)
+ if aa>=uu or bb>=vv:return
+ tile=cv.resize(m,(u-a,v-b),interpolation=cv.INTER_AREA if m.shape[1]>u-a else cv.INTER_LINEAR)
+ im[bb:vv,aa:uu]=tile[bb-b:vv-b,aa-a:uu-a]
 def blur(im,r):
  w=137;sub=cv.resize(im,(w,w),interpolation=cv.INTER_AREA);sub=cv.GaussianBlur(sub,(0,0),max(.1,r*.245));return cv.resize(sub,(S,S))
 def pill(im,x,y,s,sz=15,fg=ink,bg=mint):
@@ -153,36 +156,106 @@ def shift(t,correct=False,side=False,variant=0):
    if j==0 or side:line(im,p,p-disp,sea,2)
   ID(im,p-disp,j,red if np.linalg.norm(disp)>6 else (mint if correct else yellow),t-2.29 if correct else t-1.62,j in [1,2],17 if side else 21)
  return im
-def chat(t,duration,kind):
- # Attachments, a single message/reply, the same image returned with the edit.
- if kind==0:
-  source=shift(2,False,False,2);bg,_=cam('usemacro056',1.05+t*.018)
-  request='这颗圈偏了，帮我找找原因。';reply='先把工件对齐，再看圈落在哪。';author='Codex';fn='顶部标记.png'
- elif kind==1:
-  source=shift(2,False,True);bg,_=cam('platemid000',1.12+t*.02)
-  request='侧面这段也试试，换个位置呢？';reply='换组参照点，再拿原片复查。';author='Codex';fn='侧面回放.mp4'
+THREAD=json.load(open('dialogue.json',encoding='utf-8'))
+paper,fg,sub,rule,bubble,mist,accent=map(rgb,['fdfdfc','202123','626870','e8e9e8','f0f0ef','d8dcde','176658'])
+def chip(im,txt,x,y,w=None):
+ w=w or textmask(txt,Q(13),True,0).shape[1]/F+18
+ rr(im,x,y-13,w,26,6,rgb('142125'));text(im,txt,x+9,y,13,white,'l')
+def redbox(im,pt,r=30,t=1):
+ x,y=pt;c=rgb('e33835')
+ cv.rectangle(im,P((x-r,y-r)),P((x+r,y+r)),red,Q(2.5),A)
+ if 0<t<.65:
+  d=10*(1-out(t/.65));box4(im,x-r-d,y-r-d,2*r+2*d,2*r+2*d,c,2,12)
+@cache(5)
+def attach_frame(index):
+ if index==0:
+  im,d=cam('platetop000',1.42,205,338)
+  p=d['pin'][0];g=p+np.array([77,-62]);redbox(im,g,31)
+  circle(im,p,21,white,2);line(im,p+(18,-14),g+(-29,20),ink,2)
  else:
-  source,_=cam('all_top000');bg,_=cam('widewide000',1.14+t*.043)
-  index_all(source,cam('all_top000')[1],4)
-  request='排 11 个号。查过亮绿，没查留黄。';reply='接上回放了，来试一遍。';author='Codex';fn='点位示意.png'
- f=out(t/.34)*(1-ease(t,duration-.3,duration));move=45*(1-f)
- cloud=mix(bg,blur(bg,15),f);layer=cloud.copy()
- X=105;Y=123+move+27*(1-out((t-1.22)/.44));w=399;h=159
- rr(layer,X+1,Y+5,w,h,21,sea);rr(layer,X,Y,w,h,21,ink)
- paste(layer,source,X+15,Y+14,109,89)
- text(layer,'我',X+142,Y+30,16,mint,'l');text(layer,fn,X+142,Y+67,19,white,'l')
- txt=request[:max(0,round(len(request)*sat((t-.4)/1.1)))]
- text(layer,txt+('▏' if .4<t<1.5 else ''),X+15,Y+129,19,white,'l')
- if t>1.5:ticks(layer,477,Y+42,11,mint,2)
- if t>1.88:
-  ty=310+move+14*(1-out((t-1.88)/.37))
-  rr(layer,34,ty+4,385,97,22,sea);rr(layer,34,ty,385,97,22,white)
-  text(layer,author,55,ty+25,17,sea,'l')
-  if t<3.13:
-   for k in [0,1,2]:circle(layer,(66+15*k,ty+65+4*math.sin(t*9-k)),4,sea)
-  else:
-   text(layer,reply[:int(out((t-3.14)/.6)*len(reply))],54,ty+64,19,ink,'l')
- return mix(cloud,layer,f)
+  im=sidecheck(1.54)
+ return crop(im,122,279)
+def clipped(img,x,y,w,h,color):
+ rr(img,x,y,w,h,11,color)
+def chat(q,dur,which):
+ # Square, full-screen-contained window over lightly treated industrial footage.
+ base,_=cam('all_angle000',1.0+q*.002) if which in [0,2] else cam('platemid000',1.04+q*.003)
+ m=mix(base,blur(base,12),.66)
+ m=cv.convertScaleAbs(m,alpha=.78,beta=7)
+ stage=m.copy()
+ x0,y0,w0,h0=22,29,496,481
+ rr(stage,25,37,497,480,21,rgb('182326'))
+ rr(stage,x0,y0,w0,h0,19,paper)
+ text(stage,'ChatGPT',47,55,18,fg,'l')
+ text(stage,'车间调试',143,55,13,sub,'l',False)
+ text(stage,'对话节选重构',491,55,12,sub,'r',False)
+ line(stage,(22,76),(518,76),rule,1)
+ vp0,vp1=81,453
+ # Row geometry and cumulative thread. Prior exchanges stay in the same transcript.
+ rows=[];cy=18;seq=THREAD[:which+1];has_attachment=bool(seq[-1]['attachment'])
+ type_start=.62;send=2.95 if has_attachment else 2.23
+ wait=send+.52;reply=wait+.66;type_end=reply+1.75
+ qq=min(q,dur-.01)
+ max_y=0;target_scroll=0
+ for i,record in enumerate(seq):
+  live=i==which;userp=1 if not live else ease(qq,.48,send-.03)
+  aip=1 if not live else sat((qq-reply)/1.75)
+  rows.append((i,cy,userp,aip,live))
+  cy+=167 if record['attachment'] else 85
+  if not live or qq>wait:
+   max_y=cy+86;cy+=103
+  else:max_y=cy+7
+  if live:
+   if i==0:
+    target_scroll=max(0,max_y-(vp1-vp0))
+   else:
+    prior=rows[-2][1];start=max(0,prior+144-(vp1-vp0))
+    end=max(0,max_y-(vp1-vp0)+24)
+    target_scroll=lerp(start,end,ease(qq,.19,1.44))
+ # Paint content only within scroll viewport; header/footer cutoffs intentionally fixed.
+ content=stage.copy()
+ fill=(vp0-target_scroll)
+ for i,top,up,ap,live in rows:
+  record=seq[i];yy=fill+top;file=record['attachment']
+  if yy>vp1+16 or yy+(264 if file else 185)<vp0:continue
+  if file:
+   rr(content,234,yy,258,89,13,bubble)
+   if (not live) or qq>.29:
+    paste(content,attach_frame(i),247,yy+9,104,59)
+    text(content,record['attachment'][:4],362,yy+28,13,fg,'l')
+    text(content,'模拟截图',362,yy+55,11,sub,'l',False)
+   yy+=96
+  rr(content,164,yy,328,64,14,bubble)
+  sz=16 if i!=3 else 16
+  chars=round(up*sum(map(len,record['user'])))
+  for j,l in enumerate(record['user']):
+   outp=l[:max(0,chars)];chars-=len(l)
+   text(content,outp,179,yy+19+j*24,sz,fg,'l',False)
+  if live and .54<qq<send and math.sin(qq*12)>0 and up<1:
+   # In-progress typing kept subtle; no kinetic letter chase.
+   circle(content,(478,yy+50),2,accent)
+  yy+=80
+  if not live or qq>wait:
+   line(content,(52,yy+21),(52,yy+76),rule,2)
+   text(content,'ChatGPT',66,yy+13,13,fg,'l')
+   chars=round(ap*sum(map(len,record['ai'])))
+   for j,l in enumerate(record['ai']):
+    outp=l[:max(0,chars)];chars-=len(l)
+    text(content,outp,66,yy+39+j*22,16,fg,'l',False)
+   if live and qq<reply:
+    for j in range(3):circle(content,(69+8*j,yy+44),2.1,accent if j==int(qq*9)%3 else mist)
+ stage[Q(vp0):Q(vp1)]=content[Q(vp0):Q(vp1)]
+ # Layered scroll indication. Composer is inert and conveys that this is a reconstruction.
+ line(stage,(503,88),(503,443),rule,2)
+ k=355*min(1,(vp1-vp0)/(max(max_y,1)));sy=min(443-k,88+355*target_scroll/max(max_y,1))
+ line(stage,(503,sy),(503,sy+k),mist,2)
+ line(stage,(22,459),(518,459),rule,1)
+ rr(stage,45,469,451,28,14,rgb('f7f7f7'))
+ text(stage,'＋',58,483,13,sub,'l',False);text(stage,'消息',77,483,12,sub,'l',False)
+ circle(stage,(478,483),8,fg);line(stage,(478,487),(478,479),white,1.4);line(stage,(475,482),(478,479),white,1.4);line(stage,(478,479),(481,482),white,1.4)
+ # Open from evidence and return to it; previous user/assistant text is not reset.
+ fade=out(qq/.34)*(1-ease(qq,dur-.24,dur))
+ return mix(m,stage,fade)
 def sidecheck(t):
  m,d=cam('platemid000',1.303+t*.014,285,341);offset=np.array([-55,38])*(1-ease(t,1.53,2.81))
  for j in [0,1,2,3,5]:
@@ -246,107 +319,85 @@ def sop(j,t,dur,kind):
   y=363;line(im,(0,y),(t*540/dur,y),mint,3)
  text(im,status,270,495,21,white)
  return im
-def scene(t):
- k=int(np.searchsorted(cuts,t,side='right'))-1;q=t-cuts[k];dur=cuts[k+1]-cuts[k];p=q/dur;z=ease(p)
- if k==0:
-  # Cold open: moving tool and its tracking box, not a title card.
-  at=np.interp(q,[0,.27,.58,1.3,1.81,2.4],[.23,.335,.55,.68,.84,.96])
-  im,d=shot('p0side',at,1.050+.043*z,282,289)
-  detector(im,d,.6+q)
-  text(im,'我带',31,121,34,white,'l',edge=1.6)
-  text(im,'GPT-6.3',31,177,44,mint,'l',edge=2)
-  text(im,'进车间',32,223,33,white,'l',edge=1.6)
-  if q>.74:tag(im,'模型部署',29,493,ink,mint,17)
- elif k==1:
-  # Equipment: cut from live box to the indicator being tuned/checked.
-  im,d=cam('uselamp034' if q<.61 else 'uselamp056',1.075+.09*z,305,272)
-  if q>=.61:light(im,d['lamp'],q-.61)
-  tag(im,'设备调试',29,493,ink,mint,17)
- elif k==2:
-  # Verification: a real, readable causal sequence inside the synthetic demo.
-  im=sop(0,q+.27,4.57,'pass')
-  tag(im,'现场验证',23,345,ink,mint,17)
-  text(im,'三维模拟',275,24,14,white,edge=1.25)
- elif k==3:
-  im,d=shot('p0side',.12+.75*p,1.04+.04*z,270,270)
-  detector(im,d,q);cap(im,'上集，AI 学会了找工具')
- elif k==4:
-  im,d=cam('studsside069',1.17+.35*z,270,260)
-  ret(im,d['tip'][0],32,white,q-.84,1);cap(im,'这回要认的是底下这颗')
- elif k==5:
-  if q<1.1:im,d=cam('uselamp034',1.1+.125*p,270,270)
-  else:im,d=cam('uselamp056',1.07+.13*p,305,270);light(im,d['lamp'],q-1.1)
-  cap(im,'侧面看得清红灯')
- elif k==6:
-  im,d=shot('p0top',.04+.96*p,1.07+.14*z,254,280)
-  ID(im,d['pin'][0],0,mint if q>1.47 else yellow,q-1.47,False,23)
-  cap(im,'从上往下，才看得清位置')
- elif k==7:im=montage(0,np.interp(q,[0,1.31,2.46,3.65,4.8],[.05,.53,.68,.93,1]),q-1.31,'同一下，两边得对得上')
- elif k==8:
-  im=shift(q);cap(im,'工件挪了，圈还在原地')
- elif k==9:
-  im=manual(q);tag(im,'不用 AI · 手动调',26,85);cap(im,'我能把这个圈拖回来')
- elif k==10:
-  im=shift(q,False,False,1);cap(im,'再挪一次，还得手动调？')
- elif k==11:im=chat(q,dur,0)
- elif k==12:
-  im=manual(q,True);tag(im,'让 AI 改程序',26,85);cap(im,'先找到工件，再让圈跟着走')
- elif k==13:im=chat(q,dur,1)
- elif k==14:
-  im=sidecheck(q);cap(im,'换到侧面，也得重新对一遍')
- elif k==15:
-  a=shift(min(q*2.6,1.8),False,False,1);b=shift(min(q*2.6,2.65),True,False,1)
-  x=Q(540*ease(q,.97,3.73));im=a;im[:,:x]=b[:,:x]
-  if 0<x<S:line(im,(x/F,0),(x/F,540),white,4)
-  if q<3:tag(im,'改之前',513,87,white,ink,16,'r')
-  if q>1.69:tag(im,'改之后',27,87,ink,mint)
-  cap(im,'我再拿同一段画面复查')
- elif k==16:
-  im=montage(1,np.interp(q,[0,1.6,2.7,3.7,4.56,6.6],[.01,.34,.55,.68,.89,1]),q-2.7,'灯亮的时候，对准的是 02')
- elif k==17:im=chat(q,dur,2)
- elif k==18:im=sop(0,q,dur,'intro')
- elif 19<=k<=22:
-  idx=[0,0,4,1][k-19];mode=['pass','repeat','outside','pass'][k-19];im=sop(idx,q,dur,mode)
-  if q>4.37:
-   # Macro evidence cut retaining the state strip.
-   name=['p0side056','p0top056','p4top056','p1top056'][k-19];x,y=[(270,282),(195,339),(270,263),(342,341)][k-19]
-   m,d=cam(name,1.55+.17*ease(q,4.37,dur),x,y)
-   if k==19:light(m,d['lamp'],q-4.37)
-   else:ID(m,d['pin'][idx],idx,red if idx==4 else mint,q-4.37,idx==1,34,idx==4)
-   im[:Q(375)]=crop(m,86,375)
- elif k==23:
-  im,d=cam('all_top000',1+.031*z)
-  index_all(im,d,q,[0,1])
-  cap(im,'沿整块工件分布，不是只查中间')
-  if q>3:
-   pos=d['pin'][2];ret(im,pos,36+4*math.sin(q*6),white,(q-3)%.8)
- elif k==24:
-  im,d=cam('p2top034',1.45+.33*z,415,206)
-  ID(im,d['pin'][2],2,yellow,q%.96,1,40);cap(im,'不过，再盯一下 03')
- elif k==25:im=sop(2,q,dur,'delay')
- elif k==26:
-  im,d=cam('usemacro056',1.16+.29*z,298,234)
-  light(im,d['lamp'],q-.82);cap(im,'慢在哪儿？还得接着查')
- else:
-  im,d=cam('widewide000',1.46-.34*z,273,264);vign(im);vign(im)
-  text(im,'小宋在路上',270,422,32,white,edge=1.3);text(im,'下集，找出这一步慢在哪',270,467,19,mint,edge=1)
- # Small safety mark, kept off picture-in-picture.
- if not (18<=k<=22 or k==25):text(im,'三维模拟' if k not in [11,13,17] else '对话重现',511,30,14,white,'r',edge=1)
- else:text(im,'模拟复核',270,24,13,white,edge=1)
- if k not in [18,19,20,21,22,25]:
-  # Frame numbers in the archive, not time telemetry in the video.
-  if k in [2,3,4,5,6,8,10,14,16,23,24,26]:line(im,(26,27),(48,27),mint,4);text(im,'SOP   /   06',56,27,13,white,'l',edge=1)
- return im
-cuts=[0,2.4,4.8,8.4,12,15.6,19.2,22.8,27.6,32.4,37.2,42,49.2,54,60,65.4,70.2,76.8,81.6,86.4,93.6,100.8,108,115.2,122.4,126,136.8,141.6,144]
+def edcap(im,title,detail=None):
+ vign(im)
+ text(im,title,29,454 if detail else 471,27,white,'l',edge=1.35)
+ if detail:text(im,detail,30,489,16,ice,'l',False,edge=.8)
+def check_point(im,d,i,t):
+ c=rgb('2abb89') if t>=0 else rgb('f0b759')
+ ID(im,d['pin'][i],i,c,t,i in (1,2),16)
+def grade(im,f=1.):
+ # Restrained colors, darker darks, clean steel highlights.
+ g=cv.convertScaleAbs(im,alpha=1.055,beta=-7)
+ gray=cv.cvtColor(cv.cvtColor(g,cv.COLOR_BGR2GRAY),cv.COLOR_GRAY2BGR)
+ return mix(g,gray,.16*f)
 def frame(i):
- t=i/30;im=scene(t)
- # 5-frame asymmetric directional camera smear around selected cuts; no hard flashes.
- for b in [2.4,4.8,8.4,15.6,19.2,27.6,37.2,49.2,60,70.2,81.6,115.2,122.4,136.8,141.6]:
-  u=(t-b)*30
-  if -4<u<4:
-   k=(1-abs(u)/4)**2;im=cv.blur(im,(max(1,Q(27*k)),max(1,Q(2*k))));im=cv.convertScaleAbs(im,alpha=1-.09*k,beta=29*k)
-   break
+ t=i/30;k=int(np.searchsorted(cuts,t,side='right'))-1;start=cuts[k];q=t-start;dur=cuts[k+1]-start;p=q/dur;z=ease(p)
+ conversation=False
+ if k==0:
+  im,d=shot('p0side',.22+.67*p,1.08+.025*z,279,285);im=grade(im)
+  detector(im,d,.63+q);text(im,'我带 GPT-6.3 进车间',29,114,29,white,'l',edge=1.6)
+  chip(im,'模型部署',26,488)
+ elif k==1:
+  im,d=cam('uselamp034' if q<.56 else 'uselamp056',1.07+.04*z,308,270);im=grade(im)
+  if q>=.56:light(im,d['lamp'],q-.56)
+  chip(im,'设备调试',26,488)
+ elif k==2:
+  im=sop(0,q+.69,4.57,'pass');chip(im,'现场验证',26,345)
+ elif k==3:
+  im,d=shot('p0side',.15+.65*p,1.06+.055*z,281,273);im=grade(im)
+  detector(im,d,.45+q);edcap(im,'上集，先让 AI 认得工具')
+ elif k==4:
+  im,d=cam('platetop000',1.53+.08*z,221,322);im=grade(im)
+  point=d['pin'][0];off=point+np.array([107,-64])*ease(q,.46,1.84)
+  redbox(im,off,29,q-1.8);circle(im,point,21,white,2)
+  if q>1.12:line(im,point+(21,-9),off+(-28,20),ink,2)
+  edcap(im,'真正的问题：圈没对准','工具能找到，但不等于认准了哪一颗。')
+ elif k==5:
+  im=chat(q,dur,0);conversation=True
+ elif k==6:
+  im=manual(q,True);im=grade(im)
+  edcap(im,'先只修红框里的这一颗','按原来的画面，对照改前和改后。')
+ elif k==7:
+  a=shift(1.75,False,False,2);b=shift(2.64,True,False,2);x=Q(540*ease(q,.63,2.32));im=a
+  im[:,:x]=b[:,:x];im=grade(im)
+  if 0<x<S:line(im,(x/F,62),(x/F,422),white,2)
+  chip(im,'改后' if q>=2.0 else '改前',28,80)
+  edcap(im,'同一张图，框回到点上','先验证这一处，不把整个画面一起改。')
+ elif k==8:
+  im=cam('all_side000',1.04+.11*z,270,296)[0] if q<3.2 else sidecheck(1.43)
+  im=grade(im);edcap(im,'换到侧面，不能照搬','工件位置相同，看到的参照点不同。')
+ elif k==9:
+  im=chat(q,dur,1);conversation=True
+ elif k==10:
+  im=sidecheck(q*.91);im=grade(im)
+  edcap(im,'先复现，再换参照','看不清时，不强行把框吸过去。')
+ elif k==11:
+  im=chat(q,dur,2);conversation=True
+ elif k==12:
+  im=montage(1,np.interp(q,[0,1.69,3.3,4.25,6.3,dur],[.05,.34,.55,.68,.88,1]),q-3.3,'同一条录像：灯亮，也得落在目标上')
+ elif k==13:
+  im=sop(0,np.interp(q,[0,2.7,dur],[0,3.4,6.92]),7.2,'intro')
+ elif k in (14,15,16):
+  idx,mode={14:(0,'pass'),15:(0,'repeat'),16:(4,'outside')}[k]
+  im=sop(idx,np.interp(q,[0,dur],[0,7.18]),7.2,mode)
+ elif k==17:
+  im=sop(1,np.interp(q,[0,5.1,dur],[0,4.5,7.18]),7.2,'pass')
+ elif k==18:
+  im=sop(2,q,10.8,'delay')
+ elif k==19:
+  im=chat(q,dur,3);conversation=True
+ elif k==20:
+  im,d=cam('all_angle000',1.01+.042*z,270,274);im=grade(im);edcap(im,'这期先到这儿。','下一集，再找哪一步拖慢了。')
+ else:
+  im,d=cam('widewide000',1.22-.11*z,273,264);im=grade(im);edcap(im,'小宋在路上')
+ if not conversation:
+  # Explicitly illustrated; subtle upper margin does not interrupt the evidence.
+  text(im,'三维模拟',512,28,13,white,'r',edge=1.1)
+ if k in (3,4,6,7,8,10,12,20):
+  text(im,'SOP  /  06',28,27,13,white,'l',edge=1)
  return im
+cuts=[0,2.4,4.8,8.4,12.2,17,27.8,32.3,39,45,57,62.4,74.4,83.1,88,94.8,101.5,108.8,116,126.8,138,141.6,144]
 def segment(i):
  begin=i*360;end=begin+360;os.makedirs('work',exist_ok=True)
  ff=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{S}x{S}','-r','30','-i','-','-an','-threads','2','-c:v','libx264','-crf','21' if S==540 else '19','-preset','veryfast','-maxrate','4200k','-bufsize','8400k','-pix_fmt','yuv420p','-g','60','-movflags','+faststart',f'work/cut{S}_{i:02}.mp4'],stdin=subprocess.PIPE)
@@ -363,4 +414,4 @@ if __name__=='__main__':
  else:
   with mp.Pool(int(os.getenv('JOBS','3'))) as pool:pool.map(segment,range(12),chunksize=1)
   open('work/conform.txt','w').write(''.join(f'file cut{S}_{k:02}.mp4\n' for k in range(12)))
-  subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i','work/conform.txt','-i','score.wav','-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','160k','-movflags','+faststart',f'export/EP06_20颗_{S}p.mp4'],check=True)
+  subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i','work/conform.txt','-i','score.wav','-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','160k','-movflags','+faststart',f'export/EP06_人和AI怎么一起干活_{S}p.mp4'],check=True)

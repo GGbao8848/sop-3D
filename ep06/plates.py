@@ -17,7 +17,7 @@ with sync_playwright() as web:
    k+=1
    if k%20==1 or mode=='test':print(name,round(time.time()-start,1),flush=True)
  if mode=='smoke':
-  one('plateortho000','plate',0,0,'ortho');one('platetop000','plate',0,0,'top');one('usemacro056','use',0,.56,'macro')
+  one('plateortho000','plate',0,0,'ortho');one('platetop000','plate',0,0,'top');one('usemacro056','use',0,.56,'macro');one('all_angle000','plate',0,0,'all_angle');one('platemid000','plate',0,0,'mid')
  if mode=='test':
   for i,(kind,v,view) in enumerate([('use',.58,'side'),('use',.58,'top'),('use',.1,'mid'),('use',.56,'macro'),('use',.55,'lamp'),('plate',0,'top'),('orbit',.5,'wide'),('studs',.6,'side'),('inspect',.3,'side'),('use',.3,'ortho'),('wide',.55,'wide'),('use',.65,'mid')]):one('test%02d'%i,kind,0,v,view)
  if mode=='preview' or mode=='render':

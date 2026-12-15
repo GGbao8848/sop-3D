@@ -61,13 +61,12 @@ for k in range(60):
    at=t+[.013,.462,.932,1.232,1.823][j]
    note(at,c[i]+(12 if i<=2 or block==1 else 0),.94,.045 if quiet else .057,np.sin(at)*.43,'p')
  if k==59:note(t,81,1.7,.056,.12,'p')
-for t in [2.4,4.8,8.4,12,15.6,19.2,22.8,27.6,32.4,37.2,42,49.2,54,60,65.4,70.2,76.8,81.6,86.4,93.6,100.8,108,115.2,122.4,126,136.8,141.6]:hit(t,'swoop')
-for t in [.32,3.02,9.2,13.04,16.7,20.55,24.1,29.1,34.8,36.01,38.8,40.54,51.2,62.8,68.3,72.9,84.13,88.05,95.25,102.45,109.65,119.1,128.95,137.87]:hit(t,'click')
-for t in [.65,20.7,35.1,51.32,62.86,68.51,73.14,89.05,110.65,132.2,142.1]: hit(t)
-for t in [3.48,30.11,39.14,96.25,103.45,129.35]:hit(t,'check')
-for t in [0,5,15.6,28.2,37.62,49.23,60.05,86.44,108.05,122.54,136.88]:hit(t,'shift')
-for t in [42,54,76.8]:
- hit(t+.54,'key');hit(t+1.5,'pop');ping(t+3.14,722,-.22);ping(t+3.24,956,-.28,.112)
+for t in [2.4,4.8,8.4,17,27.8,39,45,57,62.4,74.4,83.1,88,116,126.8,138]:hit(t,'swoop')
+for t in [.55,3.03,5.7,13.88,30.3,34.41,57.85,78.5,88.38,95.28,102.01,109.2,119.03]:hit(t,'click')
+for t in [7.18,32.93,60.1,90.49,111.42,122.21]:hit(t)
+for t in [13.8,40.6,98.1,104.22]:hit(t,'check')
+for t in [17,45,62.4,126.8]:
+ hit(t+.84,'key');hit(t+(2.95 if t<60 else 2.23),'pop');ping(t+(3.65 if t<60 else 2.89),722,-.22,.12)
 for a in (music,fx):
  a[int(143*R):]*=np.linspace(1,0,R)[:,None]
 for d,gain in [(15360,.121),(27840,.071)]:
@@ -77,5 +76,5 @@ music[int(126*R):int(136.8*R)]*=.65
 def save(path,s):
  with wave.open(path,'wb') as w:
   w.setparams((2,2,R,0,'NONE','not compressed'));w.writeframes((32767*np.tanh(s*1.42)).astype('<i2').tobytes())
-save('score.wav',music+fx)
+save('score.wav',music*.73+fx*.61)
 if os.environ.get('STEMS'):save('instrumental.wav',music);save('fx.wav',fx)
