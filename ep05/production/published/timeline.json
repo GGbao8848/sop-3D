@@ -1,0 +1,452 @@
+{
+  "title": "GPT‑6.3 Astra用十几段车间录像训练检测模型",
+  "format": {
+    "width": 1080,
+    "height": 1080,
+    "fps": 30,
+    "frames": 3734
+  },
+  "timing_source": {
+    "captions": "交付版 SRT 时间码，不重排",
+    "visual": "根据稳画交付版逐段重建，非原剪辑工程切点",
+    "sound_cues": "依据可见动作布置的预览音效起点，非原始音轨"
+  },
+  "asset_root": "../../resources/representative",
+  "assets": {
+    "wide": "07-overview-detail.jpg",
+    "tool": "05-tool-detail.jpg",
+    "socket": "06-socket-detail.jpg",
+    "approach_side": "01-approach-side.jpg",
+    "approach_top": "01-approach-top.jpg",
+    "side": "02-seated-side.jpg",
+    "top": "02-seated-top.jpg",
+    "red_side": "03-light-on-side.jpg",
+    "red_top": "03-light-on-top.jpg",
+    "change_side": "04-transfer-side.jpg",
+    "change_top": "04-transfer-top.jpg"
+  },
+  "segments": [
+    {
+      "start": 0,
+      "end": 120,
+      "asset": "red_side",
+      "kind": "look",
+      "description": "上集回顾：手握工具，红灯特写；保留原声「Hello，大家好」"
+    },
+    {
+      "start": 120,
+      "end": 300,
+      "asset": "side",
+      "kind": "look",
+      "description": "侧面工位，交代上集新增侧机位"
+    },
+    {
+      "start": 300,
+      "end": 360,
+      "asset": "wide",
+      "kind": "look",
+      "description": "切工位全景，接十几段录像重训"
+    },
+    {
+      "start": 360,
+      "end": 420,
+      "asset": "socket",
+      "kind": "look",
+      "description": "套筒和螺柱近景"
+    },
+    {
+      "start": 420,
+      "end": 468,
+      "asset": "approach_side",
+      "kind": "look",
+      "description": "工具动作过桥"
+    },
+    {
+      "start": 468,
+      "end": 537,
+      "asset": "wide",
+      "kind": "look",
+      "description": "全景，口播说出 GPT-6.3 Astra"
+    },
+    {
+      "start": 537,
+      "end": 630,
+      "asset": "wide",
+      "kind": "chat",
+      "description": "工位虚化，第一轮聊天：发指令和两路模拟录像",
+      "messages": [
+        {
+          "who": "小宋",
+          "text": "这两段录像，先帮我抽帧挑图。",
+          "files": [
+            {
+              "name": "侧拍.mp4",
+              "image": "side"
+            },
+            {
+              "name": "俯拍.mp4",
+              "image": "top"
+            }
+          ]
+        },
+        {
+          "who": "Codex",
+          "text": "收到，我先抽出候选画面。",
+          "offset": 1.8
+        }
+      ]
+    },
+    {
+      "start": 630,
+      "end": 764,
+      "asset": "wide",
+      "kind": "chat",
+      "description": "第二轮补充去重；Codex 回结果后收起气泡",
+      "messages": [
+        {
+          "who": "小宋",
+          "text": "工具定位的数据集一定要去重。"
+        },
+        {
+          "who": "Codex",
+          "text": "相似的合并，不同动作留着。",
+          "offset": 1.6,
+          "files": [
+            {
+              "name": "抽帧结果（模拟）",
+              "image": "approach_side"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "start": 764,
+      "end": 900,
+      "asset": "wide",
+      "kind": "cards",
+      "description": "工位清晰，口播回到抽帧挑图",
+      "label": "抽帧挑图",
+      "cards": [
+        "approach_side",
+        "side",
+        "change_side"
+      ]
+    },
+    {
+      "start": 900,
+      "end": 960,
+      "asset": "wide",
+      "kind": "cards",
+      "description": "同一个镜头的三张相似帧并排",
+      "label": "连续帧",
+      "cards": [
+        "side",
+        "side",
+        "side"
+      ]
+    },
+    {
+      "start": 960,
+      "end": 996,
+      "asset": "wide",
+      "kind": "cards",
+      "description": "说「几帧基本没差别」时，叉掉两张重复帧",
+      "label": "相同画面剔除",
+      "cards": [
+        "side",
+        "side",
+        "side"
+      ],
+      "removed": [
+        1,
+        2
+      ]
+    },
+    {
+      "start": 996,
+      "end": 1050,
+      "asset": "wide",
+      "kind": "cards",
+      "description": "重复帧消失，只剩一张",
+      "label": "相同画面剔除",
+      "cards": [
+        "side"
+      ]
+    },
+    {
+      "start": 1050,
+      "end": 1161,
+      "asset": "wide",
+      "kind": "cards",
+      "description": "展示不同动作留在数据里",
+      "label": "不同动作留下",
+      "cards": [
+        "approach_side",
+        "side",
+        "change_side"
+      ]
+    },
+    {
+      "start": 1161,
+      "end": 1380,
+      "asset": "tool",
+      "kind": "look",
+      "description": "工具特写，接 SAM3 标注平台"
+    },
+    {
+      "start": 1380,
+      "end": 1470,
+      "asset": "tool",
+      "kind": "prompt",
+      "description": "输入提示词，停口播，让画面演示",
+      "label": "SAM3",
+      "prompt": "black and yellow screwdriver"
+    },
+    {
+      "start": 1470,
+      "end": 1724,
+      "asset": "tool",
+      "kind": "box",
+      "description": "工具出框；回到口播，交代人工只修几张",
+      "label": "tool"
+    },
+    {
+      "start": 1724,
+      "end": 1798,
+      "asset": "wide",
+      "kind": "look",
+      "description": "工位全景，标好后交回 Codex"
+    },
+    {
+      "start": 1798,
+      "end": 1920,
+      "asset": "wide",
+      "kind": "chat",
+      "description": "发送标注附件；按整段录像分训练和测试",
+      "messages": [
+        {
+          "who": "小宋",
+          "text": "这批标好了，按整段录像拆训练和测试。",
+          "files": [
+            {
+              "name": "工具标注.zip"
+            }
+          ]
+        },
+        {
+          "who": "Codex",
+          "text": "训练和测试分开，不混相邻帧。",
+          "offset": 1.65
+        }
+      ]
+    },
+    {
+      "start": 1920,
+      "end": 2048,
+      "asset": "wide",
+      "kind": "chat",
+      "description": "请求跑留出的测试录像，收到模拟回放",
+      "messages": [
+        {
+          "who": "小宋",
+          "text": "训完之后，用留出的录像跑一遍。"
+        },
+        {
+          "who": "Codex",
+          "text": "俯拍侧拍分开训，回放结果给你。",
+          "offset": 1.65,
+          "files": [
+            {
+              "name": "两路回放（模拟）"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "start": 2048,
+      "end": 2277,
+      "asset": "wide",
+      "kind": "cards",
+      "description": "分割训练/测试、上传服务器，两机位各训一版",
+      "label": "侧拍 / 俯拍",
+      "cards": [
+        "side",
+        "top"
+      ]
+    },
+    {
+      "start": 2277,
+      "end": 2460,
+      "asset": "wide",
+      "kind": "cards",
+      "description": "留出录像回放，两路画面固定对应，避免来回跳帧",
+      "label": "留出录像回放",
+      "cards": [
+        "red_side",
+        "red_top"
+      ]
+    },
+    {
+      "start": 2460,
+      "end": 2562,
+      "asset": "wide",
+      "kind": "cards",
+      "description": "同一次操作，两路回放对照",
+      "label": "同一次操作 · 两路回放",
+      "cards": [
+        "red_side",
+        "red_top"
+      ]
+    },
+    {
+      "start": 2562,
+      "end": 2634,
+      "asset": "socket",
+      "kind": "look",
+      "description": "干扰测试引入：有意对不用查的螺柱操作"
+    },
+    {
+      "start": 2634,
+      "end": 2804,
+      "asset": "approach_side",
+      "kind": "look",
+      "description": "测试工具对准非目标，相邻帧保留连续动作"
+    },
+    {
+      "start": 2804,
+      "end": 3006,
+      "asset": "red_side",
+      "kind": "look",
+      "description": "非目标也亮灯；不能只靠灯数判断",
+      "label": "非目标点 · 干扰样本"
+    },
+    {
+      "start": 3006,
+      "end": 3094,
+      "asset": "red_side",
+      "kind": "look",
+      "description": "用画面让观众消化误计风险",
+      "label": "亮灯，不等于做对了"
+    },
+    {
+      "start": 3094,
+      "end": 3156,
+      "asset": "red_side",
+      "kind": "look",
+      "description": "侧面看灯"
+    },
+    {
+      "start": 3156,
+      "end": 3222,
+      "asset": "top",
+      "kind": "look",
+      "description": "俯拍看落点"
+    },
+    {
+      "start": 3222,
+      "end": 3339,
+      "asset": "socket",
+      "kind": "look",
+      "description": "非目标不算，同一个点做两遍仍只算一次"
+    },
+    {
+      "start": 3339,
+      "end": 3474,
+      "asset": "side",
+      "kind": "look",
+      "description": "最新原声结尾：现在两路都能找到工具"
+    },
+    {
+      "start": 3474,
+      "end": 3604,
+      "asset": "top",
+      "kind": "look",
+      "description": "下一集预告：点位标定",
+      "label": "下集 · 点位标定"
+    },
+    {
+      "start": 3604,
+      "end": 3734,
+      "asset": "wide",
+      "kind": "look",
+      "description": "工位全景留预告，随原声收尾",
+      "label": "下集 · 点位标定"
+    }
+  ],
+  "audio": {
+    "narration": "仅从本地传入已经按发布版对齐的原声，不压掉无口播留白",
+    "music": "轻音乐，不加车间噪声；仅本地传入有权使用的音乐",
+    "cues": [
+      {
+        "frame": 538,
+        "type": "type"
+      },
+      {
+        "frame": 560,
+        "type": "send"
+      },
+      {
+        "frame": 600,
+        "type": "reply"
+      },
+      {
+        "frame": 633,
+        "type": "type"
+      },
+      {
+        "frame": 672,
+        "type": "send"
+      },
+      {
+        "frame": 698,
+        "type": "reply"
+      },
+      {
+        "frame": 958,
+        "type": "remove"
+      },
+      {
+        "frame": 972,
+        "type": "remove"
+      },
+      {
+        "frame": 1383,
+        "type": "type"
+      },
+      {
+        "frame": 1432,
+        "type": "send"
+      },
+      {
+        "frame": 1478,
+        "type": "box"
+      },
+      {
+        "frame": 1800,
+        "type": "type"
+      },
+      {
+        "frame": 1830,
+        "type": "send"
+      },
+      {
+        "frame": 1860,
+        "type": "reply"
+      },
+      {
+        "frame": 1922,
+        "type": "type"
+      },
+      {
+        "frame": 1952,
+        "type": "send"
+      },
+      {
+        "frame": 1986,
+        "type": "reply"
+      }
+    ]
+  }
+}
