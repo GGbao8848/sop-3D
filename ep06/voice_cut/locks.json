@@ -1,0 +1,41 @@
+{
+  "branch_base": "a3584f99eb76a193c2a18f4530caef2b2700938b",
+  "geometry_commit": "3d2b82c69d5be1e6c46799a488d2279e5d0961a5",
+  "scene_git_tree": "4f3f8e266d56cb3f2c3ee48db94fa00ea4e01fe4",
+  "scene_sha256": {
+    "NOTICE.md": "78f16acc953cb12b468f5baea95e0539ed90ee723ad757f244270b7f8af72c8d",
+    "bench.js": "d34706b4571fb2d34c46a3d13007edc1263719c2ada6ecf535e316a43139af81",
+    "cameras.js": "dbefbd16143845ca63c872ff437a50050d938ced95ba0b7b15214496a97ee692",
+    "ep06-sheet.js": "c9da93e48ff53579d8b0fbe77c9ce7f34a061db738da336746f7c8e05020ef7e",
+    "fixture.js": "1fbc6ad41dba49bd4f497757a6c38cc5e0e4fa537cbb7b7cfd616098f32b6a39",
+    "gloves.js": "c887d630cdd5b630f4a1d8840764e5d386308eb69d6001fd73101ad2289d8ace",
+    "head-data.js": "6d5fb000e5cc280e02d785b0da57341984801395223b08f1ad467d538e071f3a",
+    "index.html": "f02af3ce3318a41de2291b7af4f5abaa416a20618318209b79113ca767d082f8",
+    "inspect.js": "9d511a197cc3efd0b14d22cef8e312f4d0a1971aa165d6469a3216f0c94b6848",
+    "layout.js": "1daeb4a16a6471d3c7a4912f053ac921152dfc091cb2a4e06ce94bcfd853a4bf",
+    "lighting.js": "1d422f54bc816ba331c4b29acded34bbe9038c836f7c0dd1b2a0a14e92cbba8c",
+    "main.js": "127365ad0d38b32cc361e49274094f85fc2204d042346009cd9ca4d4721aeb5d",
+    "operator.js": "e2e3c9c51d3f68c9e20de99c110748753e874e309d19aa75465bd8ba04e51659",
+    "package-lock.json": "8f55bc0658e0470919ecd5c259540e65ff362258bc0469e6915cf91bf0fc8fba",
+    "package.json": "0ede3a4a6d750306a6f1d5bcdb5c6a3254dd31b23692782c74b57ae84c3b3bf2",
+    "parts.js": "1ec6d279e5a4a47bcfab28482d8b9f539f360e1ec9e063b3d751dc67e50a1e3a",
+    "scene.js": "b6d68712b8c51e3a6fb1d32446092fe90e16b4591790a3f813cace6ec904ed6d",
+    "sequence.js": "04ae57d7971ba334dd3b21b69733cda3866c4d854ce231d384d181d3de0f8a88",
+    "tailor.js": "84a0101f9ef27207c7e9ceb2d102610bf75d380879111499a0fef33ea4d97fe8",
+    "tool.js": "ae4079632734621e587c7f2dcd3599722c7cd1bbf1baf2ccaa08eaf1561f873b"
+  },
+  "capture_plan_sha256": "fbc8ff93a9a080f9bc0949c8ee6e5a1cee39104bcd904f4a09a688587477bacd",
+  "master": {
+    "name": "EP06_小宋原声版_1080p60.mp4",
+    "size": 20267298,
+    "sha256": "5a94e3fce7497298e343df3e96b09b829c5c0119da02557cdffb7d80766c836b",
+    "frames": 8640,
+    "fps": 60,
+    "width": 1080,
+    "height": 1080,
+    "duration": 144,
+    "audio": "AAC 48000 stereo"
+  },
+  "version": "EP06-VO-01",
+  "next": "EP07: use this voice cut and ../scene as a unit; never substitute earlier workcells or the cover plates."
+}

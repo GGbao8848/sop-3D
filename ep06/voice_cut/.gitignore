@@ -1,0 +1,10 @@
+*.m4a
+*.wav
+*.raw
+*.log
+/private/
+/edit.csv
+__pycache__/
+/render/rush/
+/render/work/
+/covers/export/

@@ -1,0 +1,142 @@
+{
+  ".gitattributes": {
+    "git": "939faa5e35278fd08d4c14c8f260d35f74c0c3e4",
+    "sha256": "572804bd13dafa47c1c85db543132dc00b686d0f317af6cfaa2be52f4b62917b",
+    "size": 84
+  },
+  ".gitignore": {
+    "git": "deaee8e49f6269fdd42ba6abee622bdf8f925493",
+    "sha256": "e9eb90fc99438b65e958b0c92014d7be55d943ba02130b796b686aff4442c87e",
+    "size": 101
+  },
+  "README.md": {
+    "git": "0e34189b9fa68d8af03bc08c45879ca08c4a7e06",
+    "sha256": "d2a487bfdd85e8627ee785c2df661a77739907dcdee4bda32b83526875b5c38d",
+    "size": 4356
+  },
+  "check.py": {
+    "git": "1666f4db931f6946844848f5f260b4522dae9917",
+    "sha256": "afb969896fc9d98b7df99db5c6b9b38525777cd913f5cf06e9cdbf009665e3aa",
+    "size": 833
+  },
+  "clean.csv": {
+    "git": "4fdcc23efae157f00e722ae41cfd312f9a80eb60",
+    "sha256": "3ad09f98980977a597f312aee96ff1b50e72b29ea113ff6293e594f2cc72b3de",
+    "size": 2597
+  },
+  "covers/EP06_封面_3比4_结果版.jpg": {
+    "git": "70590f1c05765e0e514f9b476867e73e25a346b1",
+    "sha256": "ae5066333baf3116ff120f7e00d1214b67d0ced336072729e83dc38feadcdde2",
+    "size": 372944
+  },
+  "covers/EP06_封面_4比3_结果版.jpg": {
+    "git": "9bb3e5fa027381e842df2f3236daf6d2f70337c2",
+    "sha256": "6dc348bb95e543bffaf542105436b25e289f3c34c2ee52301757d77357dd0d42",
+    "size": 406399
+  },
+  "covers/covers.py": {
+    "git": "f179fe52437b8b4bbe87fc4f1ef59077b9867dbe",
+    "sha256": "b3c31f4603bd217e45632c8d2174a57f9df3fdaeb7864f852cc0dee55c7e01da",
+    "size": 1868
+  },
+  "covers/rush/coverH.jpg": {
+    "git": "a28356fb196067a6887194c75344b20f212dc1eb",
+    "sha256": "e3ad04c210d2dcfc36f2efcac27cf9596a8109ed52156c64f97c0cd98f7e7663",
+    "size": 262350
+  },
+  "covers/rush/coverV.jpg": {
+    "git": "38443e672de04fc06e26d33f4678b7049a65024b",
+    "sha256": "cd5cea6957f4daad26ffe25220339a703a32b670895070e1e2826b0daa98ebf2",
+    "size": 229989
+  },
+  "locks.json": {
+    "git": "722794036f4a7919546cc4642db09249e1960ac9",
+    "sha256": "ec51dd306bbfbd240359e4398741b38a11af85f46ac795fc5ad089c459bff920",
+    "size": 2474
+  },
+  "narration.md": {
+    "git": "28abb74cde11a901407e2d5a5def0a79f4c8d89c",
+    "sha256": "3f05ef4b60255b0aaedb3a0517922bc38f5223825a4e83bafdd9ae2dd500dbfd",
+    "size": 2484
+  },
+  "place_frames.py": {
+    "git": "5507876c1c1b6a9dca72e3d42971ed26ecc0774c",
+    "sha256": "1816ce1fd738ef2a3061e68eb2af6561d9cb02d39c8f86647f8651c9d32251c0",
+    "size": 410
+  },
+  "prepare_voice.sh": {
+    "git": "b9b200db282390009b29e2031796cc4af094e0fb",
+    "sha256": "30457b79c2b7331f07940142518cda7981df25de399c8c6df1e66368f78cf456",
+    "size": 511
+  },
+  "render/EP06_原声版.srt": {
+    "git": "d4f33b77106c6dff274a3a350c5d1e7d6af41b86",
+    "sha256": "454bb477b3842da486b892f68fbe14108f1ac0daefbf7b7464fa01ca4d33fe9b",
+    "size": 3705
+  },
+  "render/capture-plan.json": {
+    "git": "84759ac41125d1246955cbbfe2a732a86550a408",
+    "sha256": "fbc8ff93a9a080f9bc0949c8ee6e5a1cee39104bcd904f4a09a688587477bacd",
+    "size": 1448
+  },
+  "render/compose60.py": {
+    "git": "ad1df43c3f0c08df9710a6f4ed48fb121fb60ef3",
+    "sha256": "f7ac9618c70d1a6c8ae8654bebf0e9411b94705889e952fd6eaec19e28218bf7",
+    "size": 9020
+  },
+  "render/cut.py": {
+    "git": "2585b37fe55ada9366f67f7a4d434c7810f61872",
+    "sha256": "c0a5fc63664c58065246ef4331fdff2bf21ed7968c4a858ea7488aeacf458bbf",
+    "size": 8246
+  },
+  "render/dialogue.json": {
+    "git": "564674555fa6a70efa4e43250a059b2ce1e7b68f",
+    "sha256": "8e06a3f1bc20de558a3abd6c74e752e7bf5a1078a17121f359bd24216f920081",
+    "size": 1164
+  },
+  "render/drawing.py": {
+    "git": "ca1a430f97a2ae7ace8510d417536b03bca123b7",
+    "sha256": "3d5a06505b4c51c99dbb48d9d662e76fac6c32fdabd66acc3f492d047322f82b",
+    "size": 9653
+  },
+  "render/finish.sh": {
+    "git": "6aa1a150dd0091acda48eba17f7b22c7f4e256b7",
+    "sha256": "d597b2b82aad69c05f0161dc4f870101dd2196d0ce986cbd2e0fe5e845b72354",
+    "size": 1243
+  },
+  "render/layout.py": {
+    "git": "a3c625a8fa937a9258cf8b61ad3c802f0d7b8d46",
+    "sha256": "a9effd7abb2321a79deed34f0901662c78f9ebf05ec9e08536e3cad126d89cd3",
+    "size": 1768
+  },
+  "render/music.py": {
+    "git": "071e7763618712b0ea0ba284a9201020ec37d273",
+    "sha256": "08fca335eea7620b8d0553a1eecbf728941ab7be4c4d1b7b58e75884d1b8a59b",
+    "size": 4131
+  },
+  "render/soundtrack.py": {
+    "git": "bfde49ccaa50738d3aa8aef5d03f562ba5ece8f4",
+    "sha256": "c523bfc85f1bffa9927b2f6511a10cfbdb5411940b4abae822a58cc0e65b930c",
+    "size": 1743
+  },
+  "render/voice_cut.csv": {
+    "git": "db65efc656d4fd59385efe107fe4fd3257dbbac9",
+    "sha256": "0f988c72fc795cfd9089739328cf3c48f05fd134b07f540bbe1333d5d0ad464b",
+    "size": 2609
+  },
+  "source-frame-manifest.json": {
+    "git": "ac02b69ef47f916ada5adbd91c365f7221afdf3d",
+    "sha256": "86b61d5042945a8d38b5b5f1ce109bda1f4291385309cd1f09b6face33214149",
+    "size": 90302
+  },
+  "timeline.csv": {
+    "git": "b1a4280774fe468736bae90688088149aa8378fe",
+    "sha256": "137607553fe97ade392b18ab55af40113f330fa6b53d3e476df9d44f7b54a8fc",
+    "size": 1699
+  },
+  "voice.py": {
+    "git": "2cd997715abeb249c663d0baa8b8a263702d005f",
+    "sha256": "2061bbcf088381c74e4465ca51cfb78b38426822548ab01a1b0bbbb5c9d5aa92",
+    "size": 1580
+  }
+}
