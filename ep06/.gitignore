@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+node_modules/
+work/
+rush/
+tween/
+export/
+*.wav
+*.mp4
+*.jpg
+*.log
