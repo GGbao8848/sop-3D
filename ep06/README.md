@@ -1,30 +1,34 @@
-# EP06 · 让电脑认准我查了哪颗螺丝
+# EP06 · 《我带 GPT-6.3 进车间》
 
-1:1｜30 fps｜1080×1080｜144 秒（4320 帧）｜画面剪辑版，音乐及音效已合成，未加人声。不是剪映或 PR 文件；这里是可修改、从零生成的 Python + Three.js 原工程。
+当前归档是 **竖直螺柱修正版，1080×1080、60fps、144 秒无口播工程**。22 个编辑段、四轮模拟 AI 对话、原创音乐和音效。整片保持 60fps；移动的手、工具和电影合成中的文字/滚动，按实际输出时刻生成；证据停帧和为口播留的静止画面是有意停住，不是缺帧。没有把 30 帧画面插成 60。
 
-- 三维工位沿用本仓库 EP04 的公开模拟场景。scene/sheet.js 为原创虚构板件，scene/layout.js 为虚拟坐标，scene/fixture.js 定义螺柱及反射材质。11 个银色示范目标和 9 个哑黑干扰的排列、孔位、反光均非真实产品。9 个干扰为零基索引 4、12–19。头、螺纹、座全部使用各自的外观材质，仅供观众辨别，不能作为实际算法规则。
-- scene/shots.html / plates.py：本机环回服务，只提供三维场景。通过 Three.js 生成 201 个中间画面和投影坐标。flow.py：4 个动作 × 两个机位，光流过渡。cut.py：22 个实际剪辑段、运镜、跟踪、气泡、版本对照、复核状态和编码。timeline.csv 描述片段；改时间请同步改 cut.py 里的 cuts 和 music.py 里对应的落点。备用口播见 voice.md。
-- dialogue.json 为可直接修改的四轮对话。首轮问题为用户指令的节选并整理标点，后续为剪辑重构；所有 AI 回答只是转述、不是逐字日志，也不代表已完成独立实测。模拟附件从 scene 中生成，不含真实图片。
-- music.py 为原创合成配乐与按键、提示、转场声，无采样。环境变量 STEMS=1 可另出两个 WAV 分轨。所有截图、聊天、匹配、勾选、延迟都为叙事模拟，非算法实测、真实录像或客户资料。动作只演示部分编号，不代表其余点位实际是否通过。延迟按剪辑节奏表示，原因待查。
-- 不含视频成片、原声、图纸、现场素材、模型权重、第三方字体或依赖包。Three.js 由 npm 按 MIT 许可安装；字形使用 Noto Sans CJK SC（OFL 1.1），须自行安装对应字体。软件分发时请单独核对相关依赖许可。
+## EP07 的默认起点
 
-## 重建
+请克隆带**这版已验证交接**的 EP06 源码提交，使用 **本目录 `scene/index.html` 及它的完整 `scene/`**；不要以较老的 EP04 目录或一路漂移的分支名称作为默认起点。上集成片用于镜头和造型验收。验收基准自带 layout.js 的四个旧示范点；EP06 的实际 20 点定义在 scene/ep06-sheet.js，经 scene/fixture.js 接入当前工程。不要直接拿旧示范点当 EP06 数据。此目录的 `approved-reference.json` 是原始验收谱系；`EP06-场景资产清单.json` 是本次确认版本。实际 60 帧绘制/剪辑入口分别是 `capture60.py`、`compose60.py`，节奏和镜头见 `timeline.csv`，附件/对话见 `dialogue.json`。
 
-在此目录运行。参考环境：Python 3.12、Node 24、FFmpeg 7（含 libx264、AAC）以及支持 WebGL2 的 Chromium。FFmpeg、npm、Python 需在 PATH 中。应用场景文件无需外部网络。依赖安装需联网或自备离线缓存。
+- **基准**：EP04 固定 `01bd27de2e354c831372b2bf50ca24a713f19166` 的验收模型和镜头，EP05 实际发布画面用来做一致性对照。头颈、防护装具、工服、手套、原有布光、相机机架、远端屏幕、工具和自然动作保留原版本；`scene/main.js` 保留原世界求解器、套筒姿态和原机位，扩展独立渲染接口。EP06 螺柱按板面法线锁轴，不再继承套筒倾角。
+- **本集同意的改动**：`scene/ep06-sheet.js` 和 `scene/fixture.js` 使用源于虚构设计的 11 银＋9 哑黑点位，螺柱比前稿细 12% / 矮 10%，底座小幅收紧，关掉仅用于演示的台面环、光晕、顶部亮点，工具红灯保留。颜色仅用于故事辨识，不代表真实工件或算法阈值。
+- **合成**：`capture-plan.json` 逐镜列出源时间、机位、独立渲染的帧数。镜头沿用原始 1440×1080 的投影，只将中间 1080×1080 像素裁出，未把低画质底片放大。暂停的侧面窗口标注为「亮灯瞬间」。
+- **公开安全**：不含实际工位资料、真实身份或模型权重、原声和 MP4 成片。合成的所有聊天、点位和延迟是为了讲清方法；不代表产线实测精度、现场延迟秒数或原因。第三方公开模型网格引用及许可在 `scene/NOTICE.md`，不用再下载头部原始 OBJ。Noto Sans CJK 使用 OFL 1.1，本仓库不内嵌字体。
+
+## 螺柱修正记录
+
+旧掰检演示把当前螺柱根部旋转设成工具角度。查动画在本片实际 497 个源时刻上的取值，279 帧里至少一颗螺柱受影响，最高 20.63°（这只是旧模拟画面的几何偏差，非现场测量）。本版在原场景保持 20 颗轴线永远沿板面法线。旋转的工具仍使用原握姿和原动作。既有生成盘只重渲了这 279 个时刻，其他帧的工件本来无倾斜，继续复用。没有通过转相机或调整背景遮掩。
+
+本次验收逐帧检查 `axisErrorDegrees`，并对比新旧画面的机位、螺柱根部投影、套筒和红灯投影一致。仅用于核对的对照图上有导向虚线，成片无此虚线。 `affected.json` 为复现修正用可审阅清单，`axis-audit.mjs` 为定位旧轴线的计算脚本。全新重建会把所有原生帧使用修正模型重新渲染，不需要旧视频。
+
+## 独立复现
+
+Python 3.12、FFmpeg 7（libx264、AAC）、Node.js 24 和 Chrome/Chromium。先装 Noto Sans CJK SC，对应 TTC 默认路径 `/usr/share/fonts/opentype/noto`（可用 `NOTO_DIR` 改）。无 Docker 或 WSL 依赖；Windows 上可逐个执行 Python 命令，不用 Bash 脚本。
 
     python -m pip install -r requirements.txt
-    npm install --prefix scene --ignore-scripts
+    npm ci --prefix scene --ignore-scripts
     python -m playwright install chromium
-
-默认使用 Playwright 自带 Chromium；可用 CHROME_BIN 环境变量指向已有 Chromium 或 Chrome 可执行文件。参考渲染使用 Chromium 138 的软件 WebGL。字体目录默认 /usr/share/fonts/opentype/noto，可设置 NOTO_DIR 指向含 NotoSansCJK-Regular.ttc 和 NotoSansCJK-Bold.ttc 的目录。指定其他环境变量时，Windows PowerShell 例：$env:NOTO_DIR='D:\Fonts'。
-
-    python plates.py smoke 1200
-    python cut.py still 13 23.9 53
-    python plates.py render 1200
-    python flow.py
+    python capture60.py 0
     python music.py
-    python cut.py
+    python compose60.py
+    python qa60.py export/EP06_螺柱竖直修正版_1080p60.mp4
 
-smoke 两条命令只检查三维件和若干画面，无需先跑全片。完整输出为 export/EP06_人和AI怎么一起干活_1080p.mp4。画面快速检查可运行 python cut.py inspect，抽样图在 work。设置 JOBS=2 可降低并发。三维关键帧 1200×1200，SIZE 默认 1080。可先运行 python plates.py preview 1200 验证全板视角；另执行 python plates.py cover 1200 和 python covers.py，可生成 1440×1080 与 1080×1440 封面。“GPT” 字形使用 Inter Bold（OFL 1.1），可通过 COVER_INTER 指定；未安装时使用 Noto 的拉丁字形。不同浏览器、字体版本及平台可能有轻微差异。
+可用 `CHROME_BIN` 指向支持 WebGL 的已装浏览器。原生源帧按文件和时间戳可续渲；用同一工作目录改画面前先复制保留旧版本。全片只在源帧完成后合成；`run_final.sh` 是有自动等待、无现成音轨时生成的执行示例。验证逐帧记录产出在 `source-frame-manifest.json`，分辨率、8639 个帧间隔、全片解码和 144 秒均查。
 
-重渲规则：几何、灯光和主镜头改动时请在新目录重跑全部步骤，以免复用 rush 中的旧帧。只改字幕或节奏，可沿用 rush/ 与 tween/，执行 python cut.py。改音乐则重跑 music.py 和 cut.py。可用 ffmpeg -v error -i export/EP06_人和AI怎么一起干活_1080p.mp4 -f null - 检查全片解码。
+快速验连续性和聊天，可只出 `python capture60.py 0 top-reference side-reference wide-reference wide-end` ，再试 `python compose60.py still 15 24.8 53 85 142`。要改下一期，先对照使用人批准的上期成片与固定素材，保持相同工位、人物、灯、相机和工具；用户只点名一个零件时，别顺手换别的。

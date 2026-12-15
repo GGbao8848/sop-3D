@@ -1,4 +1,4 @@
-import {layout} from './layout.js';
+export const ep06StudPlan=[[-0.545, 0.144], [-0.253, 0.144], [0.026, -0.078], [-0.95, -0.122], [-0.399, 0.004], [-0.566, -0.139], [-0.704, 0.123], [0.232, 0.147], [0.524, -0.135], [0.727, 0.108], [0.914, -0.117], [0.952, 0.169], [-0.95, 0.116], [-0.667, -0.09], [-0.248, -0.184], [-0.083, 0.11], [0.126, -0.148], [0.524, 0.121], [0.766, -0.141], [1.023, 0.012]];
 import * as T from 'three';
 import {pin,box} from './parts.js';
 // Intentionally invented shield/rail. Schematic scale only.
@@ -19,10 +19,10 @@ export function diePanel(M){
  rib(-.378,-.25,.26,.026,.023);rib(-.387,.258,.42,.023,.018);rib(.544,-.2,.535,.017,.017);
  const satin=metal.clone(); satin.color.setHex(0x181a1d);satin.roughness=.85;satin.metalness=.08;satin.envMapIntensity=.36;
  const steel=lip.clone();steel.color.setHex(0xceced0);steel.metalness=.54;steel.roughness=.34;
- for(const [no,[x,z]] of layout.studs.entries()){
+ for(const [no,[x,z]] of ep06StudPlan.entries()){
   const bright= no!==4 && no<12;
-  pin(g,bright?steel:satin,x,.038,z,.028,.006,'y',40);
-  let ring=new T.Mesh(new T.TorusGeometry(.027,.003,8,40),bright?steel:satin);ring.rotation.x=-Math.PI/2;ring.position.set(x,.038,z);g.add(ring);
+  pin(g,bright?steel:satin,x,.038,z,.0267,.006,'y',40);
+  let ring=new T.Mesh(new T.TorusGeometry(.0258,.003,8,40),bright?steel:satin);ring.rotation.x=-Math.PI/2;ring.position.set(x,.038,z);g.add(ring);
  }
  g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});return g;
 }

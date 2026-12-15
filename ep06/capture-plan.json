@@ -1,0 +1,109 @@
+[
+  {
+    "id": "top-reference",
+    "t0": 12,
+    "camera": 19,
+    "n": 1,
+    "lane": 0,
+    "view": "part"
+  },
+  {
+    "id": "side-reference",
+    "t0": 34,
+    "camera": 37,
+    "n": 1,
+    "lane": 0,
+    "view": "part"
+  },
+  {
+    "id": "wide-reference",
+    "t0": 72,
+    "camera": 72,
+    "n": 1,
+    "lane": 0
+  },
+  {
+    "id": "wide-end",
+    "t0": 120,
+    "camera": 120,
+    "n": 1,
+    "lane": 0
+  },
+  {
+    "id": "hero",
+    "t0": 34.16,
+    "camera": 37,
+    "n": 144,
+    "lane": 0
+  },
+  {
+    "id": "lamp",
+    "t0": 37.28,
+    "camera": 37,
+    "n": 22,
+    "lane": 0
+  },
+  {
+    "id": "zero-top",
+    "t0": 98.13,
+    "camera": 19,
+    "n": 42,
+    "lane": 0
+  },
+  {
+    "id": "zero-side",
+    "t0": 98.13,
+    "camera": 37,
+    "n": 32,
+    "lane": 0
+  },
+  {
+    "id": "one-top",
+    "t0": 100.64,
+    "camera": 19,
+    "n": 44,
+    "lane": 0
+  },
+  {
+    "id": "one-side",
+    "t0": 100.64,
+    "camera": 100,
+    "n": 44,
+    "lane": 0
+  },
+  {
+    "id": "four-top",
+    "t0": 108.15,
+    "camera": 19,
+    "n": 40,
+    "lane": 0
+  },
+  {
+    "id": "four-side",
+    "t0": 108.15,
+    "camera": 100,
+    "n": 22,
+    "lane": 0
+  },
+  {
+    "id": "two-top",
+    "t0": 103.44,
+    "camera": 19,
+    "n": 78,
+    "lane": 0
+  },
+  {
+    "id": "two-side",
+    "t0": 103.44,
+    "camera": 100,
+    "n": 24,
+    "lane": 0
+  },
+  {
+    "id": "four-confirm",
+    "t0": 108.72,
+    "camera": 100,
+    "n": 1,
+    "lane": 0
+  }
+]

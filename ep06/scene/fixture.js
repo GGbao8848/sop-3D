@@ -1,8 +1,35 @@
-import {diePanel} from './sheet.js'
+import {diePanel,ep06StudPlan} from './ep06-sheet.js';
 import * as THREE from 'three';
 import {layout, PALETTE} from './layout.js';
 import {V, box, cyl, pin, bolt} from './parts.js';
 
+
+// Machined blank with actual through slots and bolt bores, not markings.
+function blank(M) {
+  const {width:w,depth:d,thickness:h}=layout.part;
+  const plan=new THREE.Shape();
+  const corner=.009, hw=w/2, hd=d/2;
+  plan.moveTo(-hw+corner,-hd);
+  plan.lineTo(hw-corner,-hd);plan.lineTo(hw,-hd+corner);
+  plan.lineTo(hw,hd-corner);plan.lineTo(hw-corner,hd);
+  plan.lineTo(-hw+corner,hd);plan.lineTo(-hw,hd-corner);
+  plan.lineTo(-hw,-hd+corner);plan.closePath();
+  for(const x of [-.80,-.40,0,.40,.80])for(const z of [-.12,.12]){
+    const hole=new THREE.Path();
+    hole.absarc(x-.066,z,.014,Math.PI/2,Math.PI*1.5,false);
+    hole.absarc(x+.066,z,.014,-Math.PI/2,Math.PI/2,false);
+    hole.closePath();plan.holes.push(hole);
+  }
+  for(const x of [-1,1])for(const z of [-.22,.22]){
+    const hole=new THREE.Path();
+    hole.absarc(x,z,.020,0,Math.PI*2);plan.holes.push(hole);
+  }
+  const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(plan,{
+    depth:h-.002,curveSegments:10,bevelThickness:.001,bevelSize:.001,bevelSegments:2,
+  }).rotateX(-Math.PI/2),[M.part,M.partDark]);
+  mesh.position.y=.001;mesh.castShadow=mesh.receiveShadow=true;
+  return mesh;
+}
 
 function clamp(M,sx,z) {
   const g=new THREE.Group(),arm=new THREE.Group();
@@ -29,7 +56,7 @@ function clamp(M,sx,z) {
 
 export function buildFixture(scene,M,glowTex) {
   const {base,centerZ,thickness}=layout.part;
-  const fixture=new THREE.Group();fixture.name='工装 / 虚拟定位';
+  const fixture=new THREE.Group();fixture.name='工装 / 四点定位';
   fixture.position.set(0,layout.bench.top,centerZ);
   const clamps=[];
   for(const sx of [-1,1])for(const z of [-.22,.22]){
@@ -40,19 +67,22 @@ export function buildFixture(scene,M,glowTex) {
     fixture.add(c.group);clamps.push(c);
   }
   scene.add(fixture);
-  const part=new THREE.Group();part.name='虚构展示工件';
+  const part=new THREE.Group();part.name='模拟产品件';
   part.position.set(0,base,centerZ);
   part.add(diePanel(M));
   const STUDS=[];
-  const studPlan=layout.studs;
+  const studPlan=ep06StudPlan;
   const markMats = [];
   const silver=new THREE.MeshStandardMaterial({color:0xe2e0dc,metalness:.66,roughness:.35});
-  const satin=new THREE.MeshStandardMaterial({color:0x19191a,metalness:.08,roughness:.87,envMapIntensity:.34});
+  const charcoal=new THREE.MeshStandardMaterial({color:0x19191a,metalness:.08,roughness:.87,envMapIntensity:.34});
   for (const [idx,[x,z]] of studPlan.entries()) {
-    const body=idx===4||idx>=12?satin:silver;
+    const selected=idx!==4&&idx<12;
+    const body=selected?silver:charcoal;
     const g = new THREE.Group();
     g.position.set(x, thickness, z);
-    const weld = cyl(0.018, 0.022, 0.009, body, 22);
+    // Scale the full threaded pin about its seating datum; preserve center and tool reach.
+    g.scale.set(.88,.90,.88);
+    const weld = cyl(0.017, 0.021, 0.009, body, 14);
     weld.position.set(x, thickness + .0045, z);
     part.add(weld);
     const stud = cyl(0.0088, 0.0098, 0.052, body, 14);
@@ -76,7 +106,7 @@ export function buildFixture(scene,M,glowTex) {
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.025, 0.043, 44), ringMat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(x, thickness+.0004, z);
-    part.add(ring);
+    part.add(ring);ring.visible=false;
     const haloMat = new THREE.MeshBasicMaterial({
       map: glowTex, color: PALETTE.amber, transparent: true, opacity: 0.34,
       depthWrite: false, toneMapped: false,
@@ -84,12 +114,13 @@ export function buildFixture(scene,M,glowTex) {
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.15), haloMat);
     halo.rotation.x = -Math.PI / 2;
     halo.position.set(x, thickness+.0002, z);
-    part.add(halo);
+    part.add(halo);halo.visible=false;
     const tipMat = new THREE.MeshStandardMaterial({
-      color:body.color, metalness:body.metalness, roughness:body.roughness, envMapIntensity:body.envMapIntensity,
+      color:body.color, metalness:body.metalness, roughness:body.roughness, envMapIntensity:body.envMapIntensity, emissive:PALETTE.amber, emissiveIntensity:0,
     });
     const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 10, 10), tipMat);
     tip.position.y = 0.066;
+    tip.visible=false; // No illustrative yellow/white emitter on the actual machined head.
     g.add(tip);
     markMats.push(ringMat);
     part.add(g);

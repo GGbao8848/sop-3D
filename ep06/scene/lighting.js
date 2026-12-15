@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {layout} from './layout.js';
 import { std, box } from './parts.js';
 
 function makeEnvTexture() {
@@ -109,7 +110,7 @@ export function addLights(scene) {
   scene.add(fillLeft);
 
   const deskLight = new THREE.PointLight(0x9fd8ff, 3.0, 3.2, 2);
-  deskLight.position.set(-2.2, 1.55, 0.1);
+  deskLight.position.fromArray(layout.desk).add(new THREE.Vector3(.10,1.55,.20));
   scene.add(deskLight);
 
   const camSpot = new THREE.SpotLight(0x7fe6ff, 0, 7, 0.62, 0.7, 1.6);
@@ -123,7 +124,7 @@ export function addLights(scene) {
   scene.add(inspect, inspect.target);
 
   const monLight = new THREE.PointLight(0x2fd8ff, 0.0, 2.2, 2);
-  monLight.position.set(-2.2, 1.2, -0.25);
+  monLight.position.fromArray(layout.desk).add(new THREE.Vector3(.02,1.19,-.14));
   scene.add(monLight);
 
   const closeLight = new THREE.PointLight(0x9fc8e8, 2.2, 2.6, 2);
@@ -141,7 +142,7 @@ export function setExposure(R) {
   R.fillBack.intensity = 9.0;
   R.fillLeft.intensity = 4.1;
   R.deskLight.intensity = 3.2;
-  R.monLight.intensity = 1.7;
+  R.monLight.intensity = .36;
   R.camSpot.intensity = 5.0;
   R.inspect.intensity = 0;
   R.closeLight.intensity = 0;

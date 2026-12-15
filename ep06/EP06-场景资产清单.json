@@ -1,0 +1,111 @@
+{
+  "designation": "EP06 正式场景，刚性螺柱始终直立；EP07 从此版开始",
+  "baseApprovedGitCommit": "01bd27de2e354c831372b2bf50ca24a713f19166",
+  "entry": "ep06/scene/index.html",
+  "unchangedFromApproved": [
+    "NOTICE.md",
+    "bench.js",
+    "cameras.js",
+    "gloves.js",
+    "head-data.js",
+    "index.html",
+    "inspect.js",
+    "layout.js",
+    "lighting.js",
+    "operator.js",
+    "package-lock.json",
+    "package.json",
+    "parts.js",
+    "scene.js",
+    "sequence.js",
+    "tailor.js",
+    "tool.js"
+  ],
+  "authorisedAdaptations": {
+    "ep06-sheet.js": "20 个虚构点，11 银、9 哑黑",
+    "fixture.js": "按已确认尺寸收细并去掉高亮与装饰发光点",
+    "main.js": "程序捕捉入口、保留原相机与物理动作，螺柱轴线单独锁在板面法线，不再跟套筒转"
+  },
+  "source": {
+    "NOTICE.md": {
+      "sha256": "78f16acc953cb12b468f5baea95e0539ed90ee723ad757f244270b7f8af72c8d",
+      "git_blob": "bb3ce569e1ab2b48fe04bb55f20174fb8f4c183e"
+    },
+    "bench.js": {
+      "sha256": "d34706b4571fb2d34c46a3d13007edc1263719c2ada6ecf535e316a43139af81",
+      "git_blob": "29402b1eca982023c53641bc5e7cc7d75da5acf8"
+    },
+    "cameras.js": {
+      "sha256": "dbefbd16143845ca63c872ff437a50050d938ced95ba0b7b15214496a97ee692",
+      "git_blob": "cdd914fac481fbf7f1a7702628041632d57ff331"
+    },
+    "ep06-sheet.js": {
+      "sha256": "c9da93e48ff53579d8b0fbe77c9ce7f34a061db738da336746f7c8e05020ef7e",
+      "git_blob": "c41dc59c59a241c64e197615d0b39ee64497f3cc"
+    },
+    "fixture.js": {
+      "sha256": "1fbc6ad41dba49bd4f497757a6c38cc5e0e4fa537cbb7b7cfd616098f32b6a39",
+      "git_blob": "2fccc6332d240ca35b78ca378b651fb1b927bfa9"
+    },
+    "gloves.js": {
+      "sha256": "c887d630cdd5b630f4a1d8840764e5d386308eb69d6001fd73101ad2289d8ace",
+      "git_blob": "9fc1dc7f35d89d85abefd181600694311641b778"
+    },
+    "head-data.js": {
+      "sha256": "6d5fb000e5cc280e02d785b0da57341984801395223b08f1ad467d538e071f3a",
+      "git_blob": "1cb14862cb383fe65610cf37ee8005e9127eaae1"
+    },
+    "index.html": {
+      "sha256": "f02af3ce3318a41de2291b7af4f5abaa416a20618318209b79113ca767d082f8",
+      "git_blob": "9de60131195eaba91211da8e1703ec80fd140fe0"
+    },
+    "inspect.js": {
+      "sha256": "9d511a197cc3efd0b14d22cef8e312f4d0a1971aa165d6469a3216f0c94b6848",
+      "git_blob": "6468d709c48c49a46373125cea76c03a9964fe7f"
+    },
+    "layout.js": {
+      "sha256": "1daeb4a16a6471d3c7a4912f053ac921152dfc091cb2a4e06ce94bcfd853a4bf",
+      "git_blob": "a020396549942bf975b7bec6f43dbc1fcb6910a8"
+    },
+    "lighting.js": {
+      "sha256": "1d422f54bc816ba331c4b29acded34bbe9038c836f7c0dd1b2a0a14e92cbba8c",
+      "git_blob": "3f2f1db28a6a23ca092c61f8be1f847ab6a326f5"
+    },
+    "main.js": {
+      "sha256": "127365ad0d38b32cc361e49274094f85fc2204d042346009cd9ca4d4721aeb5d",
+      "git_blob": "c7f57a8de722c20a9d6122a91d5761eed6478999"
+    },
+    "operator.js": {
+      "sha256": "e2e3c9c51d3f68c9e20de99c110748753e874e309d19aa75465bd8ba04e51659",
+      "git_blob": "1574f7445f593b4ef2460de1cbda9de5d71ed0d3"
+    },
+    "package-lock.json": {
+      "sha256": "8f55bc0658e0470919ecd5c259540e65ff362258bc0469e6915cf91bf0fc8fba",
+      "git_blob": "ce34ad72b09b82c40f5b9d13007953c782d18f05"
+    },
+    "package.json": {
+      "sha256": "0ede3a4a6d750306a6f1d5bcdb5c6a3254dd31b23692782c74b57ae84c3b3bf2",
+      "git_blob": "3d3fe69c21e2011c43e4a0e355f54c49939a4761"
+    },
+    "parts.js": {
+      "sha256": "1ec6d279e5a4a47bcfab28482d8b9f539f360e1ec9e063b3d751dc67e50a1e3a",
+      "git_blob": "6a4f664a646b141d86daa15ad98a73c4c3488329"
+    },
+    "scene.js": {
+      "sha256": "b6d68712b8c51e3a6fb1d32446092fe90e16b4591790a3f813cace6ec904ed6d",
+      "git_blob": "c75176af9bfdcced0a4663545d73c07857545919"
+    },
+    "sequence.js": {
+      "sha256": "04ae57d7971ba334dd3b21b69733cda3866c4d854ce231d384d181d3de0f8a88",
+      "git_blob": "bf7a835676fa94037bbd04161aa58bc5090358b1"
+    },
+    "tailor.js": {
+      "sha256": "84a0101f9ef27207c7e9ceb2d102610bf75d380879111499a0fef33ea4d97fe8",
+      "git_blob": "3dd3617bfd85c90d5ad34079e56c25ca6a55360c"
+    },
+    "tool.js": {
+      "sha256": "ae4079632734621e587c7f2dcd3599722c7cd1bbf1baf2ccaa08eaf1561f873b",
+      "git_blob": "799629769a5cbba31ded0dd21e7eb939616d547e"
+    }
+  }
+}

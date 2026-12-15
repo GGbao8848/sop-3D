@@ -125,7 +125,7 @@ export function labelTexture(text) {
   c.width = 256; c.height = 96;
   const g = c.getContext('2d');
   g.fillStyle = '#d9dee3'; g.fillRect(0, 0, 256, 96);
-  g.fillStyle = '#3a424a'; g.font = 'bold 34px sans-serif';
+  g.fillStyle = '#3a424a'; g.font = 'bold 34px Bahnschrift, sans-serif';
   g.fillText(text, 18, 60);
   g.fillStyle = '#3fe0ff'; g.fillRect(18, 70, 54, 4);
   const t = new THREE.CanvasTexture(c);
