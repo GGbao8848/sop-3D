@@ -1,0 +1,134 @@
+{
+  "blender": "4.3.2",
+  "objects": 505,
+  "mesh_objects": 469,
+  "materials": 23,
+  "public_external_links": 0,
+  "table_gap_m": 0.382,
+  "fps": 60,
+  "network_curves": 4,
+  "asset_collections": [
+    "01_Workbench",
+    "02_Fixture",
+    "03_Workpiece_11_Independent_Targets",
+    "04_Control_Desk",
+    "05_Physical_Cameras",
+    "06_Protected_Cable_Routes",
+    "07A_Yellow_vertical_red_lamp",
+    "07B_Dark_horizontal_electric",
+    "07C_Blue_horizontal_lever",
+    "08_Alternate_Plate"
+  ],
+  "visible_hero_centres": {
+    "Workcell tabletop": [
+      0.5092126131057739,
+      0.513505756855011
+    ],
+    "Independent console tabletop": [
+      0.8199048042297363,
+      0.6095189452171326
+    ],
+    "CAM 01 · overhead · body rig": [
+      0.5322802066802979,
+      0.36710846424102783
+    ],
+    "CAM 02 · side · body rig": [
+      0.21548882126808167,
+      0.3484933376312256
+    ],
+    "Console stool seat": [
+      0.7679479718208313,
+      0.6925168931484222
+    ]
+  },
+  "framed_overhead_points": [
+    [
+      "P01",
+      0.09792,
+      0.70739
+    ],
+    [
+      "P02",
+      0.17292,
+      0.2975
+    ],
+    [
+      "P03",
+      0.23542,
+      0.7612
+    ],
+    [
+      "P04",
+      0.32083,
+      0.3063
+    ],
+    [
+      "P05",
+      0.39208,
+      0.74359
+    ],
+    [
+      "P06",
+      0.44375,
+      0.28674
+    ],
+    [
+      "P07",
+      0.56667,
+      0.76707
+    ],
+    [
+      "P08",
+      0.62,
+      0.30826
+    ],
+    [
+      "P09",
+      0.73792,
+      0.72989
+    ],
+    [
+      "P10",
+      0.79917,
+      0.30141
+    ],
+    [
+      "P11",
+      0.89208,
+      0.67902
+    ]
+  ],
+  "socket_xy_error_m": 0.0,
+  "tool_keyframe_measurements": {
+    "1": [
+      1.02,
+      0.12,
+      0.18
+    ],
+    "45": [
+      0.972,
+      0.12,
+      0.18
+    ],
+    "63": [
+      0.972,
+      0.113,
+      4.18
+    ],
+    "85": [
+      0.972,
+      0.12,
+      4.18
+    ],
+    "95": [
+      0.972,
+      0.12,
+      0.18
+    ],
+    "112": [
+      1.023,
+      0.12,
+      0.18
+    ]
+  }
+}
