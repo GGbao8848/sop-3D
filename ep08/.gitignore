@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+node_modules/
+*.m4a
+*.wav
+*.mp4
+*.tmp
+*.zip
+/*-qa-*.jpg
+/stable/**/rush/
+/stable/**/cuts/
+/stable/**/tracks/
+/stable/**/concept/
+/stable/forward/assets/stable_review.mp4

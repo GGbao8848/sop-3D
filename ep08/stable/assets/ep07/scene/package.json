@@ -1,0 +1,20 @@
+{
+  "name": "sop-3d-ep04",
+  "version": "1.0.0",
+  "description": "SOP 合规检测 · 第四集 Three.js 数字孪生场景",
+  "main": "server.mjs",
+  "private": true,
+  "scripts": {
+    "serve": "node server.mjs"
+  },
+  "keywords": [
+    "three.js",
+    "sop",
+    "digital-twin"
+  ],
+  "type": "commonjs",
+  "dependencies": {
+    "playwright-core": "^1.56.1",
+    "three": "^0.187.0"
+  }
+}

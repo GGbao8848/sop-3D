@@ -1,0 +1,35 @@
+{
+  "wrench": {
+    "evaluated_poses": 70,
+    "shaft_vs_shoulder_deg": 90,
+    "max_seated_offset_mm": 0,
+    "thumb_switch_center_distance_peak_press_mm": [
+      7.070254428664464,
+      7.6567399511417955
+    ]
+  },
+  "blue": {
+    "evaluated_poses": 70,
+    "shaft_vs_shoulder_deg": 90,
+    "max_seated_offset_mm": 0.010166053648726676,
+    "thumb_switch_center_distance_peak_press_mm": [
+      3.943384021316067,
+      5.431183195311045
+    ]
+  },
+  "duo": {
+    "evaluated_poses": 140,
+    "shaft_vs_shoulder_deg": 90,
+    "max_seated_offset_mm": 0.010166053648726676,
+    "thumb_switch_center_distance_peak_press_mm": [
+      3.943384021316067,
+      7.6567399511417955
+    ]
+  },
+  "topduo": {
+    "evaluated_poses": 2,
+    "shaft_vs_shoulder_deg": 90,
+    "max_seated_offset_mm": 0,
+    "thumb_switch_center_distance_peak_press_mm": null
+  }
+}

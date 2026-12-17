@@ -1,0 +1,119 @@
+{
+  "side_geometry": {
+    "0.42–2.35": {
+      "p95_max_screen_acceleration_old": [
+        7.3973,
+        8.2718
+      ],
+      "p95_max_screen_acceleration_new": [
+        0.0,
+        0.0
+      ],
+      "repeated_source_samples_pct": [
+        32.17,
+        0.0
+      ]
+    },
+    "8.25–11.5": {
+      "p95_max_screen_acceleration_old": [
+        11.1255,
+        24.8953
+      ],
+      "p95_max_screen_acceleration_new": [
+        0.0659,
+        0.0716
+      ],
+      "repeated_source_samples_pct": [
+        59.28,
+        0.0
+      ]
+    },
+    "49.25–51.5": {
+      "p95_max_screen_acceleration_old": [
+        8.2718,
+        22.2105
+      ],
+      "p95_max_screen_acceleration_new": [
+        0.0,
+        0.0
+      ],
+      "repeated_source_samples_pct": [
+        29.85,
+        0.0
+      ]
+    },
+    "62.2–64.5": {
+      "p95_max_screen_acceleration_old": [
+        8.1803,
+        20.8785
+      ],
+      "p95_max_screen_acceleration_new": [
+        0.0095,
+        0.0101
+      ],
+      "repeated_source_samples_pct": [
+        31.39,
+        0.0
+      ]
+    }
+  },
+  "concept_native_old_distinct_new_distinct_duplicate_within_new_motion": [
+    36,
+    70,
+    0
+  ],
+  "old_video": {
+    "full_frames_decoded": 5580,
+    "uniform_dark_frames_sampled": [],
+    "static_region_acceleration_measures_frames_p95_max": [
+      [
+        115,
+        7.514,
+        8.408
+      ],
+      [
+        131,
+        8.152,
+        11.128
+      ],
+      [
+        94,
+        7.851,
+        8.196
+      ],
+      [
+        111,
+        7.244,
+        8.015
+      ]
+    ]
+  },
+  "new_video": {
+    "full_frames_decoded": 5580,
+    "uniform_dark_frames_sampled": [],
+    "static_region_acceleration_measures_frames_p95_max": [
+      [
+        115,
+        0.023,
+        0.035
+      ],
+      [
+        131,
+        0.175,
+        0.266
+      ],
+      [
+        94,
+        0.025,
+        0.034
+      ],
+      [
+        111,
+        0.056,
+        0.291
+      ]
+    ]
+  },
+  "audio_packet_hash_old": "2eed728293737ac327ee065db44da13015857e8da453fa261d05274d9fefce01",
+  "audio_packet_hash_new": "2eed728293737ac327ee065db44da13015857e8da453fa261d05274d9fefce01"
+}
