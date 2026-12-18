@@ -418,7 +418,7 @@ for y in (.82, 2.45):
     box('Suspended bus', (0, y, 3.12), (12, .13, .11), architecture, trim)
     for x in range(-5, 6, 2):
         box('Linear diffuser', (x, y, 3.06), (1.88, .105, .02), architecture, diffuser)
-        rod('Suspension', (x, y, 3.16), (x, y, 5), .008, architecture, steel)
+        rod('Suspension', (x, y, 3.16), (x, y, 4), .008, architecture, steel)
 # Flush drawer cassette mounted behind the front extrusion.
 for side_x in (-1.05, 1.05):
     box('Tool cassette', (side_x, -.44, .527), (.59, .56, .35), bench, trim)
@@ -427,6 +427,56 @@ for side_x in (-1.05, 1.05):
         box('Drawer front', (side_x, -.729, z), (.566, .026, .098), bench, enamel, .005)
         box('Recessed pull', (side_x, -.746, z+.018), (.279, .012, .026), bench, trim, .003)
         box('Index tab', (side_x-.235, -.745, z), (.035, .007, .054), bench, stripe, .002)
+
+# Return wall closes the open side of the set. The glazing sits behind the mullions.
+shell = collection('12_Bay_Structure')
+glass = mat('North light / frosted glass', '94BBD0', .16, .28, emission=.62)
+paint = mat('Blue grey machinery paint', '405A68', .26, .38, .04)
+gasket = mat('Graphite rubber', '182329', .02, .73)
+box('Return wall', (-5.78, -.68, 2.65), (.18, 7.28, 5.32), shell, wall, .015)
+for i in range(5):
+    y = 2.10 - 1.40*i
+    box('Insulated spandrel', (-5.65,y,.62), (.12,1.38,1.18), shell, paint)
+    box('Service window', (-5.66,y,2.15), (.04,1.32,1.79), shell, glass)
+    for z in (1.22, 2.43, 3.06):
+        box('Window transom', (-5.57,y,z), (.14,1.40,.056), shell, trim)
+    box('Window mullion', (-5.57,y+.69,2.14), (.14,.068,1.91), shell, trim)
+    box('Window sill', (-5.53,y,1.19), (.29,1.395,.045), shell, steel)
+for x in (-5.46,-2.52,1.26,5.04):
+    box('Structural column', (x,2.63,2.38), (.17,.22,4.76), shell, paint)
+    box('Column base', (x,2.63,.075), (.34,.39,.15), shell, trim)
+    for z in (.27,.43):
+        box('Column guard band', (x,2.63,z), (.19,.24,.078), shell, stripe)
+    box('Roof bearer', (x,-.22,4.17), (.145,6.01,.24), shell, paint)
+for y in (.82,2.45):
+    box('Hanger support', (0,y,4.0), (11.42,.11,.10), shell, steel)
+# Segmented cable covers behind the two stations.
+for i in range(10):
+    x = -3.28 + .68*i
+    box('Cable bridge', (x,1.28,.042), (.673,.228,.09), shell, gasket, .024)
+    box('Cable bridge lid', (x,1.28,.089), (.653,.108,.01), shell, stripe, .003)
+    for dx in (-.25,.25):
+        cyl('Lid fastener', (x+dx,1.28,.095), .009,.004,shell,darkSteel,6,.001)
+# Braced, slotted camera portal with separate caps, slide carriage and cable clips.
+for sign in (-1,1):
+    x = sign*1.40
+    beam('Portal diagonal', (x,.72,2.035), (x-sign*.31,.72,2.35), .039, mount, steel)
+    box('Corner gusset', (x,.675,2.33), (.109,.016,.128), mount, paint, .005)
+    for z in (2.30,2.36):
+        rod('Gusset nut', (x,.652,z), (x,.671,z), .012,mount,lightSteel,6)
+    box('Extrusion plug', (sign*1.466,.72,2.35), (.014,.076,.076), mount, gasket, .003)
+for x in (.12,.95,1.29):
+    box('Harness clip', (x,.755,2.37), (.026,.049,.055), mount, gasket, .004)
+box('Sliding camera saddle', (.15,.717,2.357), (.21,.114,.094), mount, steel)
+for x in (.08,.22):
+    rod('Saddle lock', (x,.642,2.356), (x,.67,2.356), .016,mount,graph,6)
+for z in (.18,.905,1.71):
+    cyl('Mast collar', (-3.61,.03,z), .046,.048,mount,steel,32,.004)
+    rod('Mast lock', (-3.61,.03,z), (-3.535,.03,z), .015,mount,graph,16)
+for side_x in (-1.40,1.40):
+    box('Bench bumper', (side_x,-.85,.82), (.154,.018,.068), bench, gasket, .007)
+box('Station ID plate', (-.91,-.852,.825), (.58,.009,.054), bench, trim, .003)
+text('Station ID', 'QC  02    /    INSPECTION', (-1.17,-.859,.812), .032, bench, ink, face)
 
 # Registration anchors for the existing editing/compositing workflow.
 empty('Operator A · right-hand entry',(-.45,-1.15,.85),rigs,size=.06)
@@ -438,7 +488,7 @@ def picture_cam(name,p,t,l=50,ortho=None):
     d.lens=l;d.sensor_fit='HORIZONTAL';d.sensor_width=36;d.clip_start=.025;d.clip_end=100
     if ortho:d.type='ORTHO';d.ortho_scale=ortho
     return o
-hero=picture_cam('CAM_HERO',(6.26,-6.29,4.25),(.06,-.15,1.02),49)
+hero=picture_cam('CAM_HERO',(6.65,-4.20,4.80),(.76,.12,1.02),59)
 over=picture_cam('CAM_OVERHEAD',(.015,-.356,2.124),(.015,-.356,.87),36,2.40)
 side=picture_cam('CAM_SIDE',(-3.48,-.036,1.82),(-.24,-.558,1.000),59)
 detail=picture_cam('CAM_TOOL_BUTTON',(-.93,-1.42,1.48),(-.22,-.58,1.064),65)
@@ -450,9 +500,10 @@ def lamp(name,p,t,e,col,ss,sh=None):
     o=bpy.data.objects.new(name,d);lx.objects.link(o);o.location=p
     o.rotation_euler=(Vector(t)-o.location).to_track_quat('-Z','Y').to_euler()
     return o
-lamp('Long shop key',(-1.8,-2.18,4.60),(0,0,.92),992,(1,.893,.745),3.7,2.0)
-lamp('Large cool side fill',(4.9,-2.63,2.95),(0,-.11,.80),449,(.75,.87,1),3.9,2.2)
-lamp('Rear metal edge strip',(.8,2.40,3.39),(.1,-.38,.91),832,(.83,.92,1),5.5,.90)
+lamp('Window wash',(-5.22,.05,2.67),(-1.26,.21,1.06),385,(.71,.86,1),3.6,1.65)
+lamp('Long shop key',(-1.8,-2.18,4.60),(0,0,.92),820,(1,.925,.835),3.7,2.0)
+lamp('Large cool side fill',(4.9,-2.63,2.95),(0,-.11,.80),395,(.75,.87,1),3.9,2.2)
+lamp('Rear metal edge strip',(.8,2.40,3.39),(.1,-.38,.91),655,(.83,.92,1),5.5,.90)
 lamp('Soft near side worklight',(-3.55,1.28,2.81),(-.37,-.55,.96),301,(1,.965,.90),2.79,1.36)
 for f,name in [(1,'SETUP / SAFE'),(45,'SOCKET SEATED'),(63,'SWITCH PRESSED / SIGNAL'),(95,'RESET'),(112,'TOOL LIFT')]:
     S.timeline_markers.new(name,frame=f)
