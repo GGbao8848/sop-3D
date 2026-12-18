@@ -15,7 +15,7 @@ class TestClient(unittest.TestCase):
             spec = client.payload(shot)
             code = base64.b64decode(spec['source']['b64'], validate=True)
             compile(code, shot, 'exec')
-            for unwanted in (b'save_as_mainfile', b'bpy.ops.render', b'Path(A.', b'__file__'):
+            for unwanted in (b'read_factory_settings', b'save_as_mainfile', b'bpy.ops.render', b'Path(A.', b'__file__'):
                 self.assertNotIn(unwanted, code, shot)
             self.assertEqual(spec['frames'][0] == 1, shot == 'motion')
 
