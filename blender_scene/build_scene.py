@@ -1,5 +1,9 @@
 """Build the editable Blender workcell: Blender 4.3+, metres, Z up, operator at -Y."""
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import workcell as wc
+
 import argparse, json, math, sys
 import bpy
 from mathutils import Vector
@@ -14,8 +18,8 @@ S=bpy.context.scene
 S.name='SOP | Editable workcell'
 S.unit_settings.system='METRIC'
 S.unit_settings.length_unit='METERS'
-S.render.fps=60; S.frame_start=1; S.frame_end=121
-S.render.engine='CYCLES'; S.cycles.samples=A.samples; S.cycles.use_denoising=False
+S.render.fps=wc.FPS; S.frame_start=1; S.frame_end=wc.CYCLE[-1][0]
+S.render.engine='CYCLES'; S.cycles.samples=A.samples; S.cycles.use_denoising=True
 S.render.resolution_x=1080; S.render.resolution_y=1440; S.render.resolution_percentage=100
 S.render.image_settings.file_format='PNG'; S.render.image_settings.color_mode='RGB'
 S.render.film_transparent=False
@@ -234,13 +238,15 @@ for x in (-.93,.93):
     for y in (-.65,-.096):
         box('Scaffold locating plinth',(x,y,.88),(.117,.132,.039),fix,darkSteel,.009)
         cyl('End stop',(x,y,.91),.017,.037,fix,orange,24,.004)
-P2=[(-.95,-.188),(-.77,.231),(-.62,-.243),(-.415,.222),(-.244,-.225),(-.12,.242),(.175,-.249),(.303,.220),(.586,-.211),(.733,.227),(.956,-.159)]
+
 O2=[(-.996,.055),(-.83,-.005),(-.34,-.054),(-.245,.115),(.255,.065),(.366,-.168),(.66,.08),(.866,.131),(.958,.042)]
 target={}
-for i,(x,y) in enumerate(P2,1):
-    name=f'P{i:02}'; y+=off[1]
-    r=empty(name,(x,y,.971),plate,size=.025);r['semantic_role']='ordered_target';r['order']=i
-    target[name]=r
+for i, (name, xyz) in enumerate(wc.TARGETS.items(), 1):
+    x, y, z = xyz
+    r = empty(name, xyz, plate, size=.025)
+    r['semantic_role'] = 'ordered_target'
+    r['order'] = i
+    target[name] = r
     cyl(name+' welded seat',(x,y,.930),.023,.014,plate,darkSteel)
     cyl(name+' machined silver seat',(x,y,.941),.020,.013,plate,lightSteel)
     cyl(name+' silver stud',(x,y,.953),.011,.028,plate,lightSteel,32)
@@ -286,8 +292,14 @@ box('Monitor single bezel',(2.296,.228,1.158),(.554,.048,.318),desk,carbon,.014)
 box('Monitor screen',(2.296,.200,1.159),(.516,.006,.270),desk,screen,.006)
 txrot=(math.pi/2,0,0)
 text('Inference monitor title','INSPECTION / DEMO',(2.065,.195,1.249),.029,desk,ink,txrot)
-for i,w in enumerate((.326,.274,.210)):
-    box('Inference state bar',(2.074+w/2,.194,1.198-i*.034),(w,.003,.010),desk,ink,.002)
+indicators = collection('11_Inspection_Feedback')
+for i, (name, xyz) in enumerate(wc.TARGETS.items()):
+    signal = mat('Indicator ' + name, '183542', emission=1.35)
+    x, y, _ = xyz
+    ring(name + ' registration', (x, y, .927), .030, .004, .002, indicators, signal)
+    u, v = 2.098 + (i % 6)*.079, 1.177 - (i // 6)*.079
+    box(name + ' tile', (u, .193, v), (.068, .004, .057), indicators, signal, .001)
+    text(name + ' label', name, (u-.024, .189, v-.009), .024, indicators, lightSteel, txrot)
 box('Laptop keyboard body',(2.812,-.214,.796),(.403,.272,.025),desk,darkSteel,.012)
 for j in range(5):
     for i in range(11):
@@ -372,12 +384,50 @@ dtool,dled,dkey=toolset('Dark horizontal',dc,(0,0,0),'dark')
 btool,bled,bkey=toolset('Blue lever',bc,(.59,-.71,.896),'blue')
 # Optional scene state: blue variant stored but initially hidden; can activate without rebuilding.
 bc.hide_render=True;bc.hide_viewport=True
-dtool['socket_axis']='Z';dtool['worker_side']='-Y';dtool['selection']='P05 (fictional prop demo)'
-home=target['P05'].location.copy();home.z=.972
-for f,h,press,light in [(1,.048,0,0),(19,.033,0,0),(45,0,0,0),(51,0,0,0),(63,0,.007,1),(78,0,.007,1),(85,0,0,1),(95,0,0,0),(112,.051,0,0),(121,.051,0,0)]:
+dtool['socket_axis']='Z';dtool['worker_side']='-Y';dtool['selection']=wc.BASE_POINT
+home = target[wc.BASE_POINT].location.copy()
+home.z = wc.SOCKET_Z
+confirmed_frame = next(f for f, h, _, lamp_value in wc.CYCLE
+                       if wc.confirmed(wc.BASE_POINT, (home.x, home.y, home.z+h), lamp_value))
+wc.bind_display(bpy.data, wc.BASE_POINT, confirmed_frame)
+for f,h,press,light in wc.CYCLE:
     dtool.location=home+Vector((0,0,h));dtool.keyframe_insert(data_path='location',frame=f)
     dkey.location.z=.120-press;dkey.keyframe_insert(data_path='location',frame=f)
     em=dled.node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'];em.default_value=.18+light*4;em.keyframe_insert(data_path='default_value',frame=f)
+# Modular service wall and recessed luminaires. Leave the evidence sightlines open.
+architecture = collection('10_Service_Bay')
+enamel = mat('Powder coat / polar grey', '85959F', .23, .39, .035)
+trim = mat('Anodized channels', '172531', .56, .34)
+diffuser = mat('Opal light cover', 'DFF4FF', emission=3.4)
+face = (math.pi/2, 0, 0)
+for bay in range(-5, 6):
+    x = bay * 1.26
+    box('Service panel', (x, 2.86, 1.42), (1.24, .08, 2.50), architecture, enamel, .012)
+    box('Service kickplate', (x, 2.805, .22), (1.23, .034, .17), architecture, trim)
+    box('Utility rail', (x, 2.80, 1.12), (1.26, .055, .16), architecture, trim)
+    box('Rail inlay', (x, 2.767, 1.15), (1.255, .008, .012), architecture, stripe, .001)
+    for dx in (-.54, .54):
+        for z in (.39, 2.57):
+            rod('Panel anchor', (x+dx, 2.809, z), (x+dx, 2.822, z), .014, architecture, darkSteel, 12)
+    for i in range(7):
+        box('Return grille', (x, 2.81, 2.24+i*.032), (.89, .028, .012), architecture, trim, .003)
+for x in (-3.78, 0, 3.78):
+    box('Bay header', (x, 2.774, 1.85), (1.11, .06, .38), architecture, trim)
+    text('Bay code', 'QC   /   %02d' % (int(x/3.78)+2), (x-.45, 2.739, 1.77), .193, architecture, ink, face)
+for y in (.82, 2.45):
+    box('Suspended bus', (0, y, 3.12), (12, .13, .11), architecture, trim)
+    for x in range(-5, 6, 2):
+        box('Linear diffuser', (x, y, 3.06), (1.88, .105, .02), architecture, diffuser)
+        rod('Suspension', (x, y, 3.16), (x, y, 5), .008, architecture, steel)
+# Flush drawer cassette mounted behind the front extrusion.
+for side_x in (-1.05, 1.05):
+    box('Tool cassette', (side_x, -.44, .527), (.59, .56, .35), bench, trim)
+    for row in range(3):
+        z = .419 + row*.107
+        box('Drawer front', (side_x, -.729, z), (.566, .026, .098), bench, enamel, .005)
+        box('Recessed pull', (side_x, -.746, z+.018), (.279, .012, .026), bench, trim, .003)
+        box('Index tab', (side_x-.235, -.745, z), (.035, .007, .054), bench, stripe, .002)
+
 # Registration anchors for the existing editing/compositing workflow.
 empty('Operator A · right-hand entry',(-.45,-1.15,.85),rigs,size=.06)
 empty('Operator B · right-hand entry',(.56,-1.15,.85),rigs,size=.06)
@@ -426,6 +476,8 @@ D={'source':'EP08 fictional native rebuild','fps':S.render.fps,'canvas':[1080,14
    'camera_world':{a.name:[round(x,5) for x in a.location] for a in (hero,over,side,detail)},
    'notes':'Bright silver targets are examples only; 11 physical ordered points with independent IDs; dark distractors do not count.'}
 # Record raw projection of each target in the true export aspect.
+D['confirmed'] = {'point': wc.BASE_POINT, 'frame': confirmed_frame}
+bpy.context.view_layer.update()
 camera=S.camera
 S.render.resolution_y=460
 D['overhead_targets_normalized']={}
@@ -433,6 +485,8 @@ for n,o in target.items():
     q=world_to_camera_view(S,over,o.location)
     D['overhead_targets_normalized'][n]=[round(float(q.x),7),round(float(1-q.y),7)]
 S.render.resolution_y=1440;S.camera=camera
+if any(not (0 < u < 1 and 0 < v < 1) for u,v in D['overhead_targets_normalized'].values()):
+    raise ValueError('Overhead framing excludes an inspection target')
 o=Path(A.output);o.parent.mkdir(parents=True,exist_ok=True)
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(o.resolve()),compress=True)
