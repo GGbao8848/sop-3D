@@ -14,6 +14,8 @@ SHOTS = {
     'top': ('CAM_OVERHEAD', 69, 460),
     'side': ('CAM_SIDE', 69, 460),
     'button': ('CAM_TOOL_BUTTON', 69, 1440),
+    'approach': (None, 125, 1440),
+    'grip': (None, 190, 1440),
     'operator': (None, 325, 1440),
     'motion': (None, 408, 1440),
 }
@@ -77,7 +79,7 @@ def payload(shot):
     _, end, height = SHOTS[shot]
     motion = shot == 'motion'
     code = bundle(shot).encode()
-    return dict(name='workcell_v2_' + shot, frames=[1 if motion else end, end],
+    return dict(name='workcell_v4_' + shot, frames=[1 if motion else end, end],
                 resolution=[540, height // 2], samples=18, fps=60,
                 output='mp4' if motion else 'png',
                 source=dict(type='script', b64=base64.b64encode(code).decode()))
