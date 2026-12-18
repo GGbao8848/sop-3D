@@ -34,7 +34,13 @@ def bundle(shot):
     camera, frame, _ = SHOTS[shot]
     model = (ROOT / 'workcell.py').read_text(encoding='utf8')
     build = section(ROOT / 'build_scene.py', 'bpy.ops.wm.read_factory_settings', 'o=Path(A.output)')
-    build = build.replace('A.samples', '18')
+    # runner.py keeps its Scene reference across exec. Only remove startup objects.
+    reset = 'bpy.ops.wm.read_factory_settings(use_empty=True)'
+    if not build.startswith(reset):
+        raise ValueError('Check Blender startup handling before uploading')
+    build = """for obj in list(bpy.context.scene.objects):
+    bpy.data.objects.remove(obj, do_unlink=True)
+""" + build[len(reset):].replace('A.samples', '18')
     imports = """import bpy, math, json, sys, types, struct, base64, hashlib, re
 from mathutils import Vector, Matrix, Quaternion
 from bpy_extras.object_utils import world_to_camera_view
