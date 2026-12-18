@@ -1,3 +1,6 @@
+import json
+import math
+from pathlib import Path
 import unittest
 import workcell as wc
 
@@ -16,6 +19,21 @@ class TestCycle(unittest.TestCase):
             self.assertFalse(wc.confirmed(name, (x+.01, y, wc.SOCKET_Z), 1))
             self.assertFalse(wc.confirmed(name, (x, y, wc.SOCKET_Z+.01), 1))
             self.assertTrue(wc.confirmed(name, (x, y, wc.SOCKET_Z), 1))
+
+    def test_approach(self):
+        path = Path(__file__).resolve().parent / 'assets' / 'approach.json'
+        motion = json.loads(path.read_text(encoding='utf8'))
+        self.assertEqual(motion['fps'], wc.FPS)
+        for name in ('hip', 'pelvis', 'head', 'chest', 'arm.R', 'arm.L', 'boot.R', 'boot.L'):
+            track = motion[name]
+            self.assertEqual(len(track), 145)
+            for sample in track:
+                self.assertEqual(len(sample), 5 if name.startswith('boot.') else 3)
+                self.assertTrue(all(math.isfinite(v) for v in sample))
+        for name in ('boot.R', 'boot.L'):
+            stance = motion[name][125:]
+            self.assertLess(max(math.dist(a[:3], stance[-1][:3]) for a in stance), .001)
+        self.assertGreater(motion['hip'][-1][1] - motion['hip'][0][1], 1.3)
 
     def test_clip(self):
         x, y, _ = wc.TARGETS[wc.BASE_POINT]

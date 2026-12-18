@@ -1,4 +1,4 @@
-# SOP 3D 工位 V5
+# SOP 3D 工位 V6
 
 使用 MakeHuman 全身骨架的工位动画。工人走近工作台、拿起水平电动工具、对准 P09、按键、等待灯亮，随后抬起工具。动作工程为 408 帧、60 fps、6.8 秒。无人物的底场单独演示 P05。
 
@@ -14,13 +14,17 @@
 
 保留了演示专用的工件轮廓、11 个点位及其定位座、夹具运动、带信号的电动工具、检测屏与机位。工作台、相机架、网络交换机按既有安装尺寸组装。推理机外壳、线缆路径和厂房围护结构继续使用工程内的模型。场景尺寸和判断容差用于动画，未接生产数据。
 
+## 人物动作
+
+走近与停步由 CMU Graphics Lab 的 16_34 动捕片段适配而来，[动作数据](assets/approach.json)与模型一起离线加载。动作进入工位后由脚底、支撑手和工具的接触位置约束骨骼。肩、肘、腕随握把移动，工具绕手部转向，套筒对准 P09。该动作属于演示，具体指标见[动作说明](operator_cinematic/README.md)。
+
 ## 生成与验证
 
 在仓库根目录运行以下命令。构建入口沿用 build_v2.py 文件名，需要 Python 和 Blender 4.3，生成目录须为新路径。可用 --blender 指定 Blender 可执行文件。直接打开已生成的 .blend 文件无需安装模型插件。
 
 ~~~sh
 python -m unittest discover -s blender_scene -p "test_*.py"
-python blender_scene/build_v2.py --out build/qc-v5
+python blender_scene/build_v2.py --out build/qc-v6
 ~~~
 
 station.blend 是底场，operator.blend 是可编辑动画。构建同时生成布局、几何、动作及逐帧检查报告，校验两桌间距 0.382 m、俯拍 11 点、屏幕和工件灯环、工具交接、拇指与开关距离、套筒对准及亮灯顺序。
@@ -30,7 +34,7 @@ station.blend 是底场，operator.blend 是可编辑动画。构建同时生成
 Python 3.9 及以上可直接打包提交。脚本将工程代码和所需资产一起发往指定的 Blender 服务，服务端无需预装模型或插件。默认半尺寸、18 采样。--full-size 使用下表中的原始尺寸。--dry-run 只检查打包。
 
 ~~~sh
-python blender_scene/render_lan.py --server http://10.10.10.169:8910 --shot portrait --full-size --samples 24 --out build/v5
+python blender_scene/render_lan.py --server http://10.10.10.169:8910 --shot portrait --full-size --samples 24 --out build/v6
 ~~~
 
 | shot | 内容 | 原始尺寸 |
@@ -42,4 +46,4 @@ python blender_scene/render_lan.py --server http://10.10.10.169:8910 --shot port
 | portrait / operator | P09 人物中景与手部近景 | 1080 × 1440 |
 | motion | 完整 408 帧双镜头动画，输出 MP4 | 1080 × 1440 |
 
-视频剪辑仍可沿用 EP08 的主窗和双窗。仓库中名称带 sop_workcell 的旧工程、原预览和旧报告留作历史参考。V5 使用上面的构建入口和本地资产库。
+视频剪辑仍可沿用 EP08 的主窗和双窗。仓库中名称带 sop_workcell 的旧工程、原预览和旧报告留作历史参考。V6 使用上面的构建入口和本地资产库。

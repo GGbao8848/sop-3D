@@ -1,4 +1,4 @@
-V5 模型的来源与协议见 [CREDITS.md](../assets/CREDITS.md)。以下记录仅适用于本目录中原有的历史工程。
+V6 模型的来源与协议见 [CREDITS.md](../assets/CREDITS.md)。以下记录仅适用于本目录中原有的历史工程。
 
 # 资产出处与范围
 

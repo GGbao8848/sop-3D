@@ -1,4 +1,4 @@
-# SOP 3D 工位 V5 素材署名
+# SOP 3D 工位 V6 素材署名
 
 分发工程、预览图或视频时请随附本页，或在片尾及发布说明中保留对应作者、素材、链接和许可。以下素材经过比例、材质、姿态或场景适配。各作者未对本项目作背书。
 
@@ -8,6 +8,12 @@
 - Mindfront (Sweden) 制作的 [Patrol Cap](https://static.makehumancommunity.org/assets/assetpacks/hats03.html) 使用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，调整帽围和色调。
 - MakeHuman Community、Data Collection AB、Joel Palmius、Jonas Hauquier 提供的 [MPFB hm08 和标准骨架、权重、形态](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data) 和 [系统素材](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) 使用 [CC0](https://www.makehumancommunity.org/about/license.html)。使用 short04、shoes04、high-poly eyes、brown_eye、eyebrow001、young_asian_male。骨架采用 MPFB 的 rig.mixamo.json 与 weights.mixamo.json。仅保留衣物外可见的皮肤网格，重定向至 52 根骨骼。
 - [toigo_gloves_short](https://static.makehumancommunity.org/assets/assetpacks/gloves01.html) 由 Toigo 提供，文件作者字段为 MRT，CC0。延长腕口，修正指节和前臂权重。
+
+## 走近与停步
+
+步态来自 [Carnegie Mellon University Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/) 的 [16_34 slow walk, stop](http://mocap.cs.cmu.edu/subjects/16/16_34.amc) 和 [16.asf](http://mocap.cs.cmu.edu/subjects/16/16.asf)。使用原始 120 fps 数据第 21 至 309 帧，转换为工位坐标，调整步幅、脚底接触和站姿，保留双腕相对肩膀的轨迹及躯干转动。工程仅附适配后的控制数据。请勿单独转售原始或转换后的动捕数据。
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
 ## 设备与标准件
 

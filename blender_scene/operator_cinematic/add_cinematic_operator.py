@@ -19,8 +19,12 @@ def args():
 A=args(); ASSETS=A.assets
 S=bpy.context.scene; B=bpy.data
 S.render.fps=60;S.frame_start=1;S.frame_end=408
-S['operator_note']='V5: asymmetric transfer, heel-toe locking, settle, open then grip, Child Of hand switch, separate press and lamp. Demonstration only.'
+S['operator_note']='V6: CMU 16_34, planted stance, shoulder and hand IK, separate press and lamp. Demonstration only.'
 S['operator_asset']='MakeHuman hm08 | see CREDITS.md'
+# Older standalone workcells may predate the motion credits.
+credits=B.texts.get('CREDITS.md') or B.texts.new('CREDITS.md')
+credits.clear()
+credits.write((ASSETS / 'CREDITS.md').read_text(encoding='utf8'))
 def U(x,y,z):return Vector((x,y,z))
 def sm(a,b,t):
  u=max(0,min(1,(t-a)/(b-a)));return u*u*(3-2*u)
@@ -54,12 +58,13 @@ palm={s:hand_basis(s) for s in ('R','L')}
 def trigger(t):
  return (.18*sm(4.94,5.065,t)+.82*sm(5.065,5.15,t))*(1-sm(5.71,5.87,t))
 
-def fingers(mats,side,q,wrist,t,tool_q,tp):
+def fingers(mats,side,q,wrist,t,tool_q):
  # Rotate each phalanx about its fitted joint. Four fingers roll around
  # the grip in sequence. The thumb follows the moving button separately.
  h='hand.'+side
  for finger,delay in zip(('Index','Middle','Ring','Pinky','Thumb'),(0,.035,.061,.087,0)):
   close=sm(2.84+delay,3.07+delay,t) if side=='R' else 0
+  if side=='R' and finger=='Thumb':close=sm(2.37,2.68,t)
   rotation=q
   parent=h
   start=wrist
@@ -68,12 +73,17 @@ def fingers(mats,side,q,wrist,t,tool_q,tp):
    a,b,_=rest[name]
    joint=start+rotation@(a-rest[parent][0])
    base=q@(b-a)
+   if finger!='Thumb':
+    # Soft resting curl while walking. Open before reaching the work surface.
+    ease=1-sm(2.05 if side=='R' else 1.87,2.46,t)
+    rotation=q@palm[side].inverted()@ry(ease*(.06,.33,.52)[k])@palm[side]
    if close:
     if finger=='Thumb':
      target=U(*[(-.044,-.263,.144),(-.023,-.245,.147),(.002,-.246,.135-.008*trigger(t))][k])
-     direction=tp+tool_q@target-joint
+     direction=wrist+tool_q@(target-wrist_local)-joint
     else:
-     angle=(1.25,1.95,2.53)[k] if finger!="Pinky" else (.75,1.45,2.03)[k]
+     angle={'Index':(.963,1.55,2.04),'Middle':(1.011,1.55,2.21),
+            'Ring':(.853,1.53,2.09),'Pinky':(.54,1.16,1.73)}[finger][k]
      direction=tool_q@U(math.cos(angle),0,-math.sin(angle))
     rotation=Quaternion().slerp(base.rotation_difference(direction),close)@q
    mats[name]=neutral(name,rotation,joint)
@@ -99,27 +109,28 @@ for n in ('Yellow vertical | socket origin',):
   q.location=U(-.90,-.790,.905)
 # Parent-base action pose set. Tool begins horizontal in the fixed pickup zone.
 park=U(.195,-.785,.859); dock=Vector(B.objects[wc.OPERATOR_POINT].location);dock.z=wc.SOCKET_Z
-wrist_local=U(-.069,-.318,.149)
-mark=U(.16,-1.156,0)
+wrist_local=U(-.069,-.318,.169)
+
 def saddle(x):
  p=U(x,-.785,.886)
  vertices=[p+U(a*.034,b*.039,c*.022) for c in (-1,1) for a,b in [(-1,-1),(1,-1),(1,1),(-1,1)]]
  o=obj('Removable rubber pickup support',vertices,[(0,3,2,1),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),(4,5,6,7)],grip,D,False)
  m=o.modifiers.new('Rubber edge radius','BEVEL');m.width=.008;m.segments=4
-saddle(.386);saddle(.541)
+saddle(.386);saddle(.584)
 def get_tool(t):
- # Pose-to-pose arc. Grasp held before weight comes off support, elbow leads lift.
- h=sm(3.21,3.72,t); a=park+U(0,0,.237*h)
- u=sm(3.31,4.10,t)
- p=lerp(a,dock+U(0,-.014,.137),u)
- # Approach and align quietly, drop the final small distance without overshoot.
- approach=sm(4.12,4.57,t)
- p=lerp(p,dock+U(0,0,.031),approach)
- p=lerp(p,dock,sm(4.58,4.80,t))
- reset=sm(6.03,6.53,t)
- p+=U(0,0,.084)*reset + U(-.022,-.018,0)*sm(6.28,6.62,t)
- theta=(1-sm(3.34,4.10,t))*math.pi/2
- return p,theta
+ # Animate the grip pivot, not the tip: orient in transit, then seat vertically.
+ # Leave enough shaft clearance for the 11 locator heads during the sweep.
+ heading=.55
+ theta=lerp(math.pi/2,heading,sm(3.27,4.24,t))
+ a=park+rz(math.pi/2)@wrist_local
+ b=dock+rz(heading)@wrist_local
+ transfer=sm(3.29,4.32,t)
+ wrist=lerp(a,b,transfer)
+ wrist.z=a.z+(b.z-a.z+.073)*sm(3.19,3.88,t)-.073*sm(3.97,4.80,t)
+ wrist.y-=.072*math.sin(math.pi*transfer)
+ wrist.x+=.031*math.sin(math.pi*transfer)
+ wrist+=U(0,0,.072)*sm(6.03,6.52,t)+U(-.027,-.015,0)*sm(6.22,6.69,t)
+ return wrist-rz(theta)@wrist_local,theta
 def solve(A,B,l1,l2,pole):
  d=B-A;dl=d.length
  if dl<1e-6:d=U(0,1,0);dl=1e-6
@@ -141,112 +152,108 @@ def apply_pose(mats,frame):
   if b.parent:
    m=b.convert_local_to_pose(mats[name],b.matrix_local,parent_matrix=mats[b.parent.name],parent_matrix_local=b.parent.matrix_local,invert=True)
   else:m=b.convert_local_to_pose(mats[name],b.matrix_local,invert=True)
+  previous=p.rotation_quaternion.copy()
   p.rotation_mode='QUATERNION';p.matrix_basis=m
+  if frame>1 and p.rotation_quaternion.dot(previous)<0: p.rotation_quaternion.negate()
   p.keyframe_insert(data_path='location',frame=frame,group=name)
   p.keyframe_insert(data_path='rotation_quaternion',frame=frame,group=name)
   # Scale is always 1: pressure does not stretch the limbs or tool.
-def foot(t,side):
- # Plant in world space; pitch is pivoted around heel or toe, never the ankle.
- i=1 if side=='R' else -1; x=mark.x+.123*i
- if side=='R':stamps=[(.016,.416,-2.059,-1.714),(.932,1.281,-1.714,-1.230),(1.751,2.024,-1.230,-1.172)]
- else:stamps=[(.428,.905,-2.267,-1.502),(1.289,1.736,-1.502,-1.192)]
- py=stamps[0][2];z=.0745;pitch=.0;roll=U(0,0,0)
- for a,b,st,e in stamps:
-  if t<a:
-   prog=sm(a-.104,a-.004,t)
-   if prog:
-    pitch=-.231*prog; q=Quaternion((1,0,0),pitch); pivot=U(0,.198,-.079)
-    roll=pivot-q@pivot
-   break
-  if t>=b:
-   py=e;tail=1-sm(b,b+.11,t)
-   if tail:
-    pitch=.220*tail;q=Quaternion((1,0,0),pitch);pivot=U(0,-.059,-.079)
-    roll=pivot-q@pivot
-   continue
-  v=(t-a)/(b-a)
-  # Swing apex early; descending heel reaches the floor before weight arrives.
-  py=lerp(st,e,sm(a,b,t))
-  # Scale clearance with stride length so the final adjustment stays low.
-  clearance = min(.088, .012 + .136*abs(e-st))
-  z+=clearance*math.sin(math.pi*(v**.79))**1.22
-  pitch=lerp(-.230,.213,sm(.0,.80,v))+.092*math.sin(math.pi*v)
-  pivot=U(0,.198,-.079) if pitch<0 else U(0,-.059,-.079);q=Quaternion((1,0,0),pitch)
-  roll=pivot-q@pivot
-  break
- return U(x,py,z)+roll,Quaternion((1,0,0),pitch)
-def weight_support(t):
- v=0
- for k,(a,b,_,_) in enumerate([(.016,.416,0,0),(.428,.905,0,0),(.932,1.281,0,0),(1.289,1.736,0,0),(1.751,2.024,0,0)]):
-  v+=(-1 if k%2==0 else 1)*sm(a-.10,a+.19,t)*(1-sm(b-.09,b+.09,t))
- return max(-1.0,min(1.0,v))
+# Shoulder-relative arm paths, foot rolls and weight transfer retargeted from
+# the CMU slow walk/stop. The final sample is the standing workstation pose.
+walk=json.loads((ASSETS/'approach.json').read_text(encoding='utf8'))
+assert walk['fps']==wc.FPS
+def rx(a): return Quaternion((1,0,0),a)
+def ry(a): return Quaternion((0,1,0),a)
+def rz(a): return Quaternion((0,0,1),a)
+def rot(v): return rz(v.z)@ry(v.y)@rx(v.x)
+
 def pose(t):
- cl=min(1.95,max(0,t)); d=.20;duration=1.95
- dist=.5*cl*cl/d if cl<d else duration-d-.5*(duration-cl)**2/d if cl>duration-d else cl-.5*d
- walk=dist/(duration-d); support=weight_support(t)
- plant=sum(.019*math.exp(-((t-(a+.085))/.102)**2) for a in (.416,.905,1.281,1.736,2.024))
- pendulum=sm(0,.2,t)*(1-sm(1.48,2.06,t))
- settle=sm(1.83,2.05,t)*(1-sm(2.13,2.33,t))
- reach=sm(2.08,2.83,t)*(1-.43*sm(3.09,3.76,t)); working=sm(4.26,4.83,t)
- body_breath=.004*math.sin((t-.18)*math.tau/2.45)*sm(2.02,2.36,t)
- hip=U(mark.x+.038*support+.024*reach+.016*working,lerp(-2.095,mark.y,walk)+.028*reach+.022*working,
-       .914-.011*pendulum-.011*settle-plant-.020*reach+body_breath)
- for side,sg in [('R',1),('L',-1)]:
-  ap,_=foot(t,side)
-  d2=(ap.y-hip.y)**2+(ap.x-hip.x-sg*.093)**2
-  safe=ap.z+math.sqrt(max(.0,.847**2-d2))-.008
-  hip.z=min(hip.z,safe)
- counter=.089*math.sin((t-.07)*math.tau/.934)*pendulum
- yaw=counter-.21*reach+.15*working
- settle_lean=.046*settle+.036*math.sin((t-2.0)*math.pi*2.15)*settle
- lean=.050*pendulum+.169*reach+.127*working+settle_lean+body_breath
- bodyQ=Quaternion((0,0,1),yaw)@Quaternion((0,1,0),-.055*support+.037*reach)@Quaternion((1,0,0),-lean)
- hipQ=Quaternion((0,1,0),.042*support)@Quaternion((0,0,1),-.055*math.sin(t*math.tau/.934)*pendulum)
- def core(v):return hip+bodyQ@(v-U(0,0,.923))
- def hipcore(v):return hip+hipQ@(v-U(0,0,.923))
+ i=min(round(t*wc.FPS),len(walk['hip'])-1)
+ def track(part):return Vector(walk[part][i])
+ # The head finds the handle before the hand arrives. The hips counterbalance
+ # a forward hinge, then transfer load toward the supporting left hand.
+ brace=sm(1.83,2.68,t)
+ reach=sm(2.04,2.89,t)*(1-sm(3.13,3.92,t))
+ carry=sm(3.14,3.83,t)*(1-sm(3.80,4.66,t))
+ work=sm(3.38,4.64,t)
+ load=sm(4.27,4.95,t)*(1-sm(5.78,6.29,t))
+ release=sm(5.97,6.66,t)
+ breath=.0027*math.sin((t-.39)*math.tau/2.71)*brace
+ hip=track('hip')+U(.017*brace+.025*reach-.018*carry+.009*load-.016*release,
+                    -.012*brace-.018*reach-.01*load-.012*release,
+                    -.012*brace-.016*reach+.004*carry-.011*load+.004*release+breath)
+ hp=track('pelvis')+U(-.066*brace-.045*reach-.035*load,.024*reach,-.065*reach+.049*work)
+ chest=track('chest')+U(-.172*brace-.117*reach-.056*work-.062*load+.047*release+breath,
+                         .063*reach-.041*carry+.033*load,
+                         -.129*reach+.114*work+.043*carry)
+ # Build along the spine, preserving the distance between successive joints.
  mats={}
- mats['pelvis']=neutral('pelvis',hipQ,hipcore(rest['pelvis'][0]))
- for bone in ('spine','spine1','spine2','neck','clavicle.R','clavicle.L'):
-  mats[bone]=neutral(bone,bodyQ,core(rest[bone][0]))
- tp,theta=get_tool(t);tq=Quaternion((0,0,1),theta);wt=tp+tq@wrist_local
- hcore=core(rest['head'][0])
- look_target=sm(1.15,1.60,t)*(1-sm(2.05,2.24,t))
- look_grip=sm(2.04,2.39,t)*(1-sm(3.4,3.78,t))
- confirmation=sm(4.04,4.46,t)*(1-.36*sm(6.10,6.56,t))
- # Eyes lead the lift. A small head dip follows the confirmation pulse.
- nod=.048*sm(5.31,5.51,t)*(1-sm(5.54,5.85,t))
- qh=bodyQ@Quaternion((0,0,1),-.12*look_target-.31*look_grip+.16*confirmation)@Quaternion((0,1,0),.072*look_target-.060*reach)@Quaternion((1,0,0),-.16*look_target-.23*look_grip-.28*confirmation-nod)
- mats['head']=neutral('head',qh,hcore)
- kerr={}; wrists={}; knees={}; ankles={}
+ orientation={}
+ def place(name,q,pos=None):
+  a,b,parent=rest[name]
+  if pos is None:
+   pos=mats[parent].translation+orientation[parent]@(a-rest[parent][0])
+  orientation[name]=q
+  mats[name]=neutral(name,q,pos)
+  return pos
+ hipQ=rot(hp)
+ place('pelvis',hipQ,hip+hipQ@(rest['pelvis'][0]-U(0,0,.923)))
+ for bone,amount in [('spine',.42),('spine1',.74),('spine2',1.)]:
+  place(bone,rot(lerp(hp,chest,amount)))
+ look=sm(1.17,2.33,t)
+ change=sm(3.03,3.96,t)
+ nod=.045*sm(5.25,5.52,t)*(1-sm(5.53,5.86,t))
+ gaze=track('head')+U(-.486*look-.101*reach-.081*load-.044*change-nod+.082*release,
+                       -.064*reach+.025*work,-.51*look+.092*change)
+ place('neck',rot(lerp(chest,gaze,.39)))
+ place('head',rot(gaze))
+ tp,theta=get_tool(t);tq=rz(theta);wt=tp+tq@wrist_local
+ kerr={};wrists={};knees={};ankles={}
  for side,sg in [('R',1),('L',-1)]:
-  a,b=foot(t,side); u=hipcore(rest['thigh.'+side][0]);l1=(rest['thigh.'+side][1]-rest['thigh.'+side][0]).length; l2=(rest['shin.'+side][1]-rest['shin.'+side][0]).length
-  k,ae,e=solve(u,a,l1,l2,U(0,1,0)+U(.10*sg,0,0))
+  def bone(n):return n+'.'+side
+  def length(n):return (rest[bone(n)][1]-rest[bone(n)][0]).length
+  a=walk[bone('boot')][i]
+  u=hip+hipQ@(rest[bone('thigh')][0]-U(0,0,.923))
+  k,ae,e=solve(u,Vector(a[:3]),length('thigh'),length('shin'),U(.14*sg,1,0))
   kerr['leg.'+side]=e;knees[side]=k;ankles[side]=ae
-  mats['thigh.'+side]=M(orient_from_rest('thigh.'+side,u,k),u)
-  mats['shin.'+side]=M(orient_from_rest('shin.'+side,k,ae),k)
-  mats['boot.'+side]=neutral('boot.'+side,b,ae)
-  toe='ToeBase.'+side
-  mats[toe]=neutral(toe,b,ae+b@(rest[toe][0]-rest['boot.'+side][0]))
-  shoulder=core(rest['upper.'+side][0])
-  sway=sg*math.sin((t-.075)*math.tau/.934)*pendulum
-  rest_w=shoulder+U(sg*.046+sg*.012*support,.15*sway-.029*settle,-.488+.022*abs(sway))
-  # Relaxed arms with palms toward the thighs, then pronate for contact.
-  air_q=Quaternion((1,0,0),-1.34+.30*sway)@Quaternion((0,1,0),sg*1.12)@Quaternion((0,0,1),math.pi/2)@palm[side]
-  if side=='R':
-   le=sm(2.12,2.94,t)
-   approach=wt+U(.023,-.038,.082)*(1-sm(2.61,2.96,t))
-   aim=lerp(rest_w,approach,le); wq=air_q.slerp(tq@Quaternion((0,1,0),.32)@palm[side],le)
+  mats[bone('thigh')]=M(orient_from_rest(bone('thigh'),u,k),u)
+  mats[bone('shin')]=M(orient_from_rest(bone('shin'),k,ae),k)
+  place(bone('boot'),rz(a[4])@rx(a[3]),ae)
+  place(bone('ToeBase'),orientation[bone('boot')])
+  # Shoulder girdle advances ahead of extension, rises under load and relaxes
+  # after contact. Do not stretch a disconnected shoulder toward the target.
+  right=side=='R'
+  swing=track(bone('arm'))
+  forward=(.16*reach+.16*carry+.21*work if right else .29*brace)
+  up=(.16*carry+.065*work+.071*release if right else -.041*brace)
+  cq=rot(chest)@rz(sg*(.41*swing.y+forward))@ry(-sg*up)
+  clav=place(bone('clavicle'),cq)
+  shoulder=clav+cq@(rest[bone('upper')][0]-rest[bone('clavicle')][0])
+  rest_w=shoulder+swing
+  air_q=rx(-1.38+1.99*swing.y)@ry(sg*1.23)@rz(math.pi/2)@palm[side]
+  if right:
+   le=sm(2.08,2.94,t)
+   # Clear the bench lip with the fingertips before translating over it.
+   arc=math.sin(math.pi*le)
+   aim=lerp(rest_w,wt,le)+U(.033,-.021,.100)*arc
+   aim.z+=.069*sm(2.29,2.57,t)*(1-sm(2.69,2.93,t))
+   wq=air_q.slerp(tq@ry(.32)@palm[side],sm(2.08,2.70,t))
   else:
-   # Visual stabilising hand on the clear front apron, outside the working tool path.
-   le=sm(2.02,2.62,t)
-   aim=lerp(rest_w,U(-.038,-.907,.932),le)
-   wq=air_q.slerp(Quaternion((0,0,1),1.79)@Quaternion((0,1,0),.114)@palm[side],le)
-  l1=(rest['upper.'+side][1]-rest['upper.'+side][0]).length; l2=(rest['fore.'+side][1]-rest['fore.'+side][0]).length
-  el,wr,e=solve(shoulder,aim,l1,l2,U(sg*(.15+.46*le-1.23*le*sm(3.35,4.1,t) if side=="R" else .15+.46*le),-.95,-.81))
-  mats['upper.'+side]=M(orient_from_rest('upper.'+side,shoulder,el),shoulder)
-  mats['fore.'+side]=M(orient_from_rest('fore.'+side,el,wr),el)
-  mats['hand.'+side]=neutral('hand.'+side,wq,wr)
-  fingers(mats,side,wq,wr,t,tq,tp)
+   le=sm(1.87,2.68,t)
+   arc=math.sin(math.pi*le)
+   aim=lerp(rest_w,U(-.108,-.915,.9735),le)+U(-.027,-.046,.108)*arc
+   wq=air_q.slerp(rz(1.70)@ry(.368)@palm[side],sm(1.84,2.56,t))
+  # The elbow moves on the two-bone IK circle. Bias its plane toward the
+  # palm axis to avoid sideways wrist flexion during the change of heading.
+  palm_axis=wq@((rest[bone('HandMiddle1')][0]-rest[bone('hand')][0]).normalized())
+  loose=U(sg*.17,-1,-.37)
+  guide=-palm_axis+U(sg*.055,-.08,-.27)
+  pole=lerp(loose,guide,le)
+  el,wr,e=solve(shoulder,aim,length('upper'),length('fore'),pole)
+  mats[bone('upper')]=M(orient_from_rest(bone('upper'),shoulder,el),shoulder)
+  mats[bone('fore')]=M(orient_from_rest(bone('fore'),el,wr),el)
+  place(bone('hand'),wq,wr)
+  fingers(mats,side,wq,wr,t,tq)
   wrists[side]=wr;kerr['arm.'+side]=e
  return mats,wt,tp,theta,kerr,wrists,knees,ankles
 def cam(n,p,q,l):
@@ -266,21 +273,21 @@ def cine_frame(o,p,q,l,f,focus,fs):
  for n in ('location','rotation_euler'):o.keyframe_insert(data_path=n,frame=f)
  for n in ('lens','dof.focus_distance'):o.data.keyframe_insert(data_path=n,frame=f)
 for f,p,q,l,fo in [
- (1,(2.74,-1.77,1.78),(.387,-1.39,.988),33,(.32,-1.73,1.17)),
- (82,(2.64,-1.72,1.81),(.395,-1.17,1.012),35,(.28,-1.43,1.14)),
+ (1,(2.80,-2.12,1.68),(.275,-1.877,.945),34,(.18,-2.38,1.18)),
+ (82,(2.64,-1.89,1.76),(.354,-1.17,1.012),35,(.28,-1.43,1.14)),
  (135,(2.44,-1.96,1.67),(.289,-.938,.995),41,(.32,-1.13,1.09)),
  (190,(2.34,-1.89,1.82),(.33,-.90,1.00),42,(.54,-.789,.98))]:
  cine_frame(W,p,q,l,f,fo,5.0)
 for f,p,q,l,fo in [
- (191,(1.77,-.252,1.725),(.584,-.690,1.072),54,(.584,-.744,1.105)),
- (263,(1.66,-.200,1.675),(.581,-.644,1.051),59,(.585,-.622,1.08)),
- (319,(1.53,-.265,1.646),(.56,-.721,1.067),57,(.583,-.714,1.074)),
- (408,(1.519,-.262,1.642),(.557,-.719,1.065),57,(.585,-.683,1.088))]:
+ (191,(1.77,-.252,1.725),(.510,-.730,1.155),49,(.584,-.744,1.105)),
+ (263,(1.66,-.200,1.675),(.543,-.739,1.101),55,(.585,-.622,1.08)),
+ (319,(1.53,-.265,1.646),(.579,-.794,1.077),57,(.583,-.714,1.074)),
+ (408,(1.519,-.262,1.642),(.558,-.789,1.077),57,(.585,-.683,1.088))]:
  cine_frame(T,p,q,l,f,fo,8.0)
 for m in list(S.timeline_markers):S.timeline_markers.remove(m)
 for fr,n,k in [(1,'01 | Weight shift, settle and grasp',W),(191,'02 | Lift, seat, press, confirm',T)]:
  m=S.timeline_markers.new(n,frame=fr);m.camera=k
-for fr,n in [(26,'first heel contact'),(114,'settle shift'),(171,'fingers roll over black grip'),(192,'hold state attaches to right wrist'),(289,'socket seated'),(306,'switch movement'),(316,'indicator cue'),(364,'release and lift')]:
+for fr,n in [(18,'left heel contact'),(48,'right heel contact'),(84,'left foot forward'),(118,'right foot settles'),(171,'fingers roll over black grip'),(192,'hold state attaches to right wrist'),(289,'socket seated'),(306,'switch movement'),(316,'indicator cue'),(364,'release and lift')]:
  S.timeline_markers.new(n,frame=fr)
 S.camera=W
 # Real editable tool space switch. The hand is the actual parent after grasp;
@@ -352,7 +359,7 @@ scene_loc=S.camera.name
 bpy.context.preferences.filepaths.save_version=0
 p=Path(A.output).resolve();p.parent.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(p),compress=True)
-r={'mode':'cinematic; native Child Of tool hand-off','blender':bpy.app.version_string,'duration_s_at_60':S.frame_end/60,'fps':60,'bones':len(rig.data.bones),'gait_procedural':'two fixed stance tracks, curved swing,'+scene_loc,'latest_target':wc.OPERATOR_POINT,'native_camera_markers':[1,191],
+r={'mode':'cinematic; native Child Of tool hand-off','blender':bpy.app.version_string,'duration_s_at_60':S.frame_end/60,'fps':60,'bones':len(rig.data.bones),'gait_procedural':'CMU 16_34 retargeted approach and stance, '+scene_loc,'latest_target':wc.OPERATOR_POINT,'native_camera_markers':[1,191],
    'character':'MakeHuman hm08 / MPFB','all_frame_measurements':F}
 Path(A.report).write_text(json.dumps(r,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print('NATIVE_ACTOR_READY',len(rig.data.bones),len(C.objects),str(p),max(f['wrist_grip_error_m'] for f in F),flush=True)

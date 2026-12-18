@@ -19,6 +19,7 @@ class TestClient(unittest.TestCase):
                 self.assertNotIn(unwanted, code, shot)
             self.assertEqual(spec['frames'][0] == 1, shot == 'motion')
             self.assertEqual(b'operator.blend' in code, client.SHOTS[shot][0] is None)
+            self.assertEqual(b'approach.json' in code, client.SHOTS[shot][0] is None)
             for name in (b'equipment.blend', b'hardware.blend', b'CREDITS.md'):
                 self.assertIn(name, code, shot)
             self.assertLess(len(json.dumps(spec)), 200_000_000)

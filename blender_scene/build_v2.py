@@ -10,10 +10,10 @@ ASSETS = ROOT / 'assets'
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--blender', default='blender')
-    parser.add_argument('--out', type=Path, default=ROOT / 'output_v5')
+    parser.add_argument('--out', type=Path, default=ROOT / 'output_v6')
     args = parser.parse_args()
     out = args.out.resolve()
-    for name in ('equipment.blend', 'operator.blend', 'hardware.blend', 'CREDITS.md'):
+    for name in ('equipment.blend', 'operator.blend', 'hardware.blend', 'approach.json', 'CREDITS.md'):
         if not (ASSETS / name).is_file():
             raise FileNotFoundError(ASSETS / name)
     out.mkdir(parents=True, exist_ok=False)
