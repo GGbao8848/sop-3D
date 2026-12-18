@@ -276,6 +276,11 @@ tool=B.objects['Dark horizontal | socket origin']
 key=B.objects['Hold-to-run orange key']
 led=B.materials['Dark horizontal signal'].node_tree.nodes.get('Principled BSDF').inputs['Emission Strength']
 tool.animation_data_clear();key.animation_data_clear()
+# The short prop demo unlocks at frame 90. Keep both clamps down in this longer take.
+for index in (1, 2):
+ clamp = B.objects[f'Clamp {index} pivot']
+ clamp.animation_data_clear()
+ clamp.rotation_euler.y = 0.0
 led.id_data.animation_data_clear()
 lm=B.materials['Dark horizontal signal'];lm.animation_data_clear()
 for o in B.collections['08_Alternate_Plate'].objects:o.hide_render=True
@@ -304,7 +309,7 @@ def get_tool(t):
  p=lerp(p,dock+U(0,0,.031),approach)
  p=lerp(p,dock,sm(4.58,4.80,t))
  reset=sm(6.03,6.53,t)
- p+=U(-.022,-.018,.084)*reset
+ p+=U(0,0,.084)*reset + U(-.022,-.018,0)*sm(6.28,6.62,t)
  theta=(1-sm(3.34,4.10,t))*math.pi/2
  return p,theta
 def solve(A,B,l1,l2,pole):
@@ -335,7 +340,7 @@ def apply_pose(mats,frame):
 def foot(t,side):
  # Plant in world space; pitch is pivoted around heel or toe, never the ankle.
  i=1 if side=='R' else -1; x=mark.x+.123*i
- if side=='R':stamps=[(.016,.416,-2.059,-1.714),(.885,1.281,-1.714,-1.230),(1.751,2.024,-1.230,-1.172)]
+ if side=='R':stamps=[(.016,.416,-2.059,-1.714),(.932,1.281,-1.714,-1.230),(1.751,2.024,-1.230,-1.172)]
  else:stamps=[(.428,.905,-2.267,-1.502),(1.289,1.736,-1.502,-1.192)]
  py=stamps[0][2];z=.0745;pitch=.0;roll=U(0,0,0)
  for a,b,st,e in stamps:
@@ -353,7 +358,10 @@ def foot(t,side):
    continue
   v=(t-a)/(b-a)
   # Swing apex early; descending heel reaches the floor before weight arrives.
-  py=lerp(st,e,sm(a,b,t)); z+=.093*math.sin(math.pi*(v**.79))**1.22
+  py=lerp(st,e,sm(a,b,t))
+  # Scale clearance with stride length so the final adjustment stays low.
+  clearance = min(.088, .012 + .136*abs(e-st))
+  z+=clearance*math.sin(math.pi*(v**.79))**1.22
   pitch=lerp(-.230,.213,sm(.0,.80,v))+.092*math.sin(math.pi*v)
   pivot=U(0,.198,-.079) if pitch<0 else U(0,-.059,-.079);q=Quaternion((1,0,0),pitch)
   roll=pivot-q@pivot
@@ -361,7 +369,7 @@ def foot(t,side):
  return U(x,py,z)+roll,Quaternion((1,0,0),pitch)
 def weight_support(t):
  v=0
- for k,(a,b,_,_) in enumerate([(.016,.416,0,0),(.428,.905,0,0),(.885,1.281,0,0),(1.289,1.736,0,0),(1.751,2.024,0,0)]):
+ for k,(a,b,_,_) in enumerate([(.016,.416,0,0),(.428,.905,0,0),(.932,1.281,0,0),(1.289,1.736,0,0),(1.751,2.024,0,0)]):
   v+=(-1 if k%2==0 else 1)*sm(a-.10,a+.19,t)*(1-sm(b-.09,b+.09,t))
  return max(-1.0,min(1.0,v))
 def pose(t):
@@ -396,8 +404,10 @@ def pose(t):
  hcore=core(rest['head'][0]); p=wt-hcore
  look_target=sm(1.15,1.60,t)*(1-sm(2.05,2.24,t))
  look_grip=sm(2.04,2.39,t)*(1-sm(3.4,3.78,t))
- confirmation=sm(4.19,4.50,t)
- qh=bodyQ@Quaternion((0,0,1),-.12*look_target-.31*look_grip+.16*confirmation)@Quaternion((0,1,0),.072*look_target-.060*reach)@Quaternion((1,0,0),-.16*look_target-.23*look_grip-.28*confirmation)
+ confirmation=sm(4.04,4.46,t)*(1-.36*sm(6.10,6.56,t))
+ # Eyes lead the lift. A small head dip follows the confirmation pulse.
+ nod=.048*sm(5.31,5.51,t)*(1-sm(5.54,5.85,t))
+ qh=bodyQ@Quaternion((0,0,1),-.12*look_target-.31*look_grip+.16*confirmation)@Quaternion((0,1,0),.072*look_target-.060*reach)@Quaternion((1,0,0),-.16*look_target-.23*look_grip-.28*confirmation-nod)
  mats['head']=neutral('head',qh,hcore)
  kerr={}; wrists={}; knees={}; ankles={}
  for side,sg in [('R',1),('L',-1)]:
@@ -412,8 +422,8 @@ def pose(t):
   rest_w=shoulder+U(sg*.046+sg*.012*support,.15*sway-.029*settle,-.518+.022*abs(sway))
   air_q=Quaternion((1,0,0),-1.10+.30*sway)@Quaternion((0,0,1),sg*.12)
   if side=='R':
-   le=sm(2.17,2.98,t)
-   approach=wt+U(.023,-.038,.082)*(1-sm(2.66,3.04,t))
+   le=sm(2.12,2.94,t)
+   approach=wt+U(.023,-.038,.082)*(1-sm(2.61,2.96,t))
    aim=lerp(rest_w,approach,le); wq=air_q.slerp(tq,le)
   else:
    # Visual stabilising hand on the clear front apron, outside the working tool path.
@@ -441,8 +451,8 @@ def cine_frame(o,p,q,l,f,focus,fs):
  for n in ('location','rotation_euler'):o.keyframe_insert(data_path=n,frame=f)
  for n in ('lens','dof.focus_distance'):o.data.keyframe_insert(data_path=n,frame=f)
 for f,p,q,l,fo in [
- (1,(2.74,-1.77,1.78),(.387,-1.134,1.049),33,(.32,-1.73,1.17)),
- (82,(2.64,-1.72,1.81),(.395,-1.067,1.054),35,(.28,-1.43,1.14)),
+ (1,(2.74,-1.77,1.78),(.387,-1.39,.988),33,(.32,-1.73,1.17)),
+ (82,(2.64,-1.72,1.81),(.395,-1.17,1.012),35,(.28,-1.43,1.14)),
  (135,(2.53,-1.66,1.88),(.389,-.99,1.090),38,(.32,-1.13,1.09)),
  (190,(2.43,-1.58,1.94),(.443,-.914,1.055),41,(.54,-.789,.98))]:
  cine_frame(W,p,q,l,f,fo,5.0)
@@ -451,7 +461,7 @@ for f,p,q,l,fo in [
  (263,(1.66,-.200,1.675),(.581,-.644,1.051),59,(.585,-.622,1.08)),
  (319,(1.60,-.174,1.648),(.585,-.675,1.062),63,(.583,-.714,1.074)),
  (408,(1.588,-.167,1.645),(.584,-.667,1.060),63,(.585,-.683,1.088))]:
- cine_frame(T,p,q,l,f,fo,5.6)
+ cine_frame(T,p,q,l,f,fo,8.0)
 for m in list(S.timeline_markers):S.timeline_markers.remove(m)
 for fr,n,k in [(1,'01 | Weight shift, settle and grasp',W),(191,'02 | Lift, seat, press, confirm',T)]:
  m=S.timeline_markers.new(n,frame=fr);m.camera=k
@@ -469,7 +479,7 @@ for frame in range(1,S.frame_end+1):
  apply_pose(mats,frame)
  tool.location=tp if frame<GRAB else grpos;tool.rotation_mode='XYZ';tool.rotation_euler=(0,0,theta if frame<GRAB else gryaw)
  tool.keyframe_insert(data_path='location',frame=frame);tool.keyframe_insert(data_path='rotation_euler',frame=frame)
- press=sm(4.99,5.15,t)*(1-sm(5.71,5.84,t))
+ press=(.18*sm(4.94,5.065,t)+.82*sm(5.065,5.15,t))*(1-sm(5.71,5.87,t))
  lamp=sm(5.17,5.28,t)*(1-sm(5.86,5.98,t))
  key.location.z=.120-.0063*press
  key.keyframe_insert(data_path='location',frame=frame)
@@ -481,7 +491,7 @@ for frame in range(1,S.frame_end+1):
   for o in parts[side]:
    keys=o.data.shape_keys.key_blocks
    finger_delay=0 if 'index' in o.name or 'thumb' in o.name else .044 if 'middle' in o.name else .071 if 'ring' in o.name else .102
-   close_base=sm(2.75+finger_delay,3.073+finger_delay,t) if side=='R' else grasp
+   close_base=sm(2.89+finger_delay,3.065+finger_delay,t) if side=='R' else grasp
    keys['Grip'].value=close_base*(1-press) if side=='R' and 'thumb' in o.name else close_base;keys['Grip'].keyframe_insert(data_path='value',frame=frame)
    if side=='R' and 'thumb' in o.name:
     keys['Press'].value=grasp*press;keys['Press'].keyframe_insert(data_path='value',frame=frame)
