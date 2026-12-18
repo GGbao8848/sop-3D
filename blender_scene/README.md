@@ -1,3 +1,16 @@
+# SOP3D｜工位 V2 构建
+
+仓库里已有的 .blend 和预览图仍是旧版。新版需从完整仓库根目录执行，建议用 Blender 4.3.2，确保 blender 在 PATH 中，或用 --blender 指定可执行文件。
+
+```sh
+python blender_scene/test_workcell.py
+python blender_scene/build_v2.py --out build/qc-v2
+```
+
+请选尚不存在的输出目录。脚本生成 station.blend 和 operator.blend，重新打开检查点位反馈，输出布局、几何和动作报告、四机位半尺寸预览和人物第 325 帧。任一步骤失败会停止。人物使用 EP08 的 head-data.js。底场演示 P05，人物演示 P09。绿色表示该镜头中套筒到位并亮灯，保持到镜头结束。位置容差用于演示，不能作为生产标定。未接实时检测数据。
+
+---
+
 # SOP3D｜Blender 场景重构
 
 从 EP08 的虚构工位接着做的一套 **Blender 原生可编辑底场**。第八集剪辑工程照旧；这个目录只做新建模、材质、配件、机位和基础动作。
