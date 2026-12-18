@@ -1,4 +1,4 @@
-# SOP 3D 工位 V6
+# SOP 3D 工位 V7
 
 使用 MakeHuman 全身骨架的工位动画。工人走近工作台、拿起水平电动工具、对准 P09、按键、等待灯亮，随后抬起工具。动作工程为 408 帧、60 fps、6.8 秒。无人物的底场单独演示 P05。
 
@@ -24,7 +24,7 @@
 
 ~~~sh
 python -m unittest discover -s blender_scene -p "test_*.py"
-python blender_scene/build_v2.py --out build/qc-v6
+python blender_scene/build_v2.py --out build/qc-v7
 ~~~
 
 station.blend 是底场，operator.blend 是可编辑动画。构建同时生成布局、几何、动作及逐帧检查报告，校验两桌间距 0.382 m、俯拍 11 点、屏幕和工件灯环、工具交接、拇指与开关距离、套筒对准及亮灯顺序。
@@ -34,7 +34,7 @@ station.blend 是底场，operator.blend 是可编辑动画。构建同时生成
 Python 3.9 及以上可直接打包提交。脚本将工程代码和所需资产一起发往指定的 Blender 服务，服务端无需预装模型或插件。默认半尺寸、18 采样。--full-size 使用下表中的原始尺寸。--dry-run 只检查打包。
 
 ~~~sh
-python blender_scene/render_lan.py --server http://10.10.10.169:8910 --shot portrait --full-size --samples 24 --out build/v6
+python blender_scene/render_lan.py --server http://10.10.10.169:8910 --shot portrait --full-size --samples 24 --out build/v7
 ~~~
 
 | shot | 内容 | 原始尺寸 |
@@ -46,4 +46,8 @@ python blender_scene/render_lan.py --server http://10.10.10.169:8910 --shot port
 | portrait / operator | P09 人物中景与手部近景 | 1080 × 1440 |
 | motion | 完整 408 帧双镜头动画，输出 MP4 | 1080 × 1440 |
 
-视频剪辑仍可沿用 EP08 的主窗和双窗。仓库中名称带 sop_workcell 的旧工程、原预览和旧报告留作历史参考。V6 使用上面的构建入口和本地资产库。
+视频剪辑仍可沿用 EP08 的主窗和双窗。仓库中名称带 sop_workcell 的旧工程、原预览和旧报告留作历史参考。V7 使用上面的构建入口和本地资产库。
+
+## V7 动捕适配
+
+[来源与许可](https://github.com/GGbao8848/sop-3D/blob/codex/workcell-twin-v2/blender_scene/assets/CREDITS.md) 随工程附带。approach.json 记录走近与停步，operation.json 记录 408 帧的控制曲线。15_06 提供前倾和双手伸向目标的轨迹，62_04 提供拿取、转向、施力、拇指弯曲和撤回的运动，四指闭合使用 UJI 手套记录。各段使用不同的时间映射，躯干保留实测姿态变化。按键行程、握把和支撑手以几何接触约束校正。该动画是多段动捕重定向，现场没有直接采集这套工位的完整操作。

@@ -1,4 +1,4 @@
-# SOP 3D 工位 V6 素材署名
+# SOP 3D 工位 V7 素材署名
 
 分发工程、预览图或视频时请随附本页，或在片尾及发布说明中保留对应作者、素材、链接和许可。以下素材经过比例、材质、姿态或场景适配。各作者未对本项目作背书。
 
@@ -26,3 +26,8 @@ The data used in this project was obtained from mocap.cs.cmu.edu. The database w
 - Aaron Keith 和 Blender 项目的 [BoltFactory](https://github.com/blender/blender-addons/tree/main/add_mesh_BoltFactory) 生成六角头与内六角螺栓。工程只携带生成的网格。
 
 工作台尺寸、夹具运动、工具按键和灯环、工件及点位来自 SOP 3D 演示工程。全部尺寸用于动画示意，不能用于生产装配或相机标定。
+
+## 工位动作 V7
+
+CMU Graphics Lab [15_06 前倾伸手](http://mocap.cs.cmu.edu/subjects/15/15_06.amc) 与 [62_04 拧紧](http://mocap.cs.cmu.edu/subjects/62/62_04.amc) 提供伸手、躯干、工具转向、加载、拇指及撤回运动。按工位轨迹重定向，按键使用拧紧动作中的拇指弯曲。
+四指收握使用 Alba Roda-Sales、Joaquín L. Sancho-Bru、Margarita Vergara 的 [Studying kinematic linkage of finger joints](https://doi.org/10.5281/zenodo.6451661)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。ADL_R 参与者 1、任务 16、阶段 1 的右手关节角已合并、滤波、重定时并适配握把。

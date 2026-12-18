@@ -1,4 +1,4 @@
-"""Submit a self-contained V6 preview to Blender Render Server. Python 3.9+."""
+"""Submit a self-contained V7 preview to Blender Render Server. Python 3.9+."""
 import argparse
 import base64
 import json
@@ -56,7 +56,7 @@ wc = types.ModuleType('workcell')
     source += "with tempfile.TemporaryDirectory(prefix='sop_') as tmp:\n    ASSETS = Path(tmp)\n"
     libraries = ['equipment.blend', 'hardware.blend', 'CREDITS.md']
     if not camera:
-        libraries.extend(('operator.blend', 'approach.json'))
+        libraries.extend(('operator.blend', 'approach.json', 'operation.json'))
     # Blender loads packed data blocks eagerly. Files live only during append.
     for name in libraries:
         encoded = base64.b64encode((ASSETS / name).read_bytes())
@@ -83,7 +83,7 @@ def payload(shot):
     _, end, height = SHOTS[shot]
     motion = shot == 'motion'
     code = bundle(shot).encode()
-    return dict(name='workcell_v6_' + shot, frames=[1 if motion else end, end],
+    return dict(name='workcell_v7_' + shot, frames=[1 if motion else end, end],
                 resolution=[540, height // 2], samples=18, fps=60,
                 output='mp4' if motion else 'png',
                 source=dict(type='script', b64=base64.b64encode(code).decode()))

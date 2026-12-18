@@ -19,7 +19,7 @@ def args():
 A=args(); ASSETS=A.assets
 S=bpy.context.scene; B=bpy.data
 S.render.fps=60;S.frame_start=1;S.frame_end=408
-S['operator_note']='V6: CMU 16_34, planted stance, shoulder and hand IK, separate press and lamp. Demonstration only.'
+S['operator_note']='V7: CMU 16_34, 15_06, 62_04 and UJI glove, planted stance, shoulder and hand IK, separate press and lamp. Demonstration only.'
 S['operator_asset']='MakeHuman hm08 | see CREDITS.md'
 # Older standalone workcells may predate the motion credits.
 credits=B.texts.get('CREDITS.md') or B.texts.new('CREDITS.md')
@@ -55,16 +55,19 @@ def hand_basis(side):
  return Matrix((x,z.cross(x),z)).to_quaternion()
 palm={s:hand_basis(s) for s in ('R','L')}
 
+operation=json.loads((ASSETS/'operation.json').read_text(encoding='utf8'))
+def cap(name,t):
+ return operation[name][round(t*wc.FPS)]
 def trigger(t):
- return (.18*sm(4.94,5.065,t)+.82*sm(5.065,5.15,t))*(1-sm(5.71,5.87,t))
+ return cap('press',t)*(1-cap('unpress',t))
 
 def fingers(mats,side,q,wrist,t,tool_q):
  # Rotate each phalanx about its fitted joint. Four fingers roll around
  # the grip in sequence. The thumb follows the moving button separately.
  h='hand.'+side
  for finger,delay in zip(('Index','Middle','Ring','Pinky','Thumb'),(0,.035,.061,.087,0)):
-  close=sm(2.84+delay,3.07+delay,t) if side=='R' else 0
-  if side=='R' and finger=='Thumb':close=sm(2.37,2.68,t)
+  close=cap(finger,t) if finger!="Thumb" and side=="R" else 0
+  if side=='R' and finger=='Thumb':close=cap('thumb',t)
   rotation=q
   parent=h
   start=wrist
@@ -121,15 +124,15 @@ def get_tool(t):
  # Animate the grip pivot, not the tip: orient in transit, then seat vertically.
  # Leave enough shaft clearance for the 11 locator heads during the sweep.
  heading=.55
- theta=lerp(math.pi/2,heading,sm(3.27,4.24,t))
+ theta=lerp(math.pi/2,heading,cap('turn',t))
  a=park+rz(math.pi/2)@wrist_local
  b=dock+rz(heading)@wrist_local
- transfer=sm(3.29,4.32,t)
+ transfer=cap('carry',t)
  wrist=lerp(a,b,transfer)
- wrist.z=a.z+(b.z-a.z+.073)*sm(3.19,3.88,t)-.073*sm(3.97,4.80,t)
+ wrist.z=a.z+(b.z-a.z+.073)*cap('up',t)-.073*cap('down',t)
  wrist.y-=.072*math.sin(math.pi*transfer)
  wrist.x+=.031*math.sin(math.pi*transfer)
- wrist+=U(0,0,.072)*sm(6.03,6.52,t)+U(-.027,-.015,0)*sm(6.22,6.69,t)
+ wrist+=U(0,0,.072)*cap('lift',t)+U(-.027,-.015,0)*cap('out',t)
  return wrist-rz(theta)@wrist_local,theta
 def solve(A,B,l1,l2,pole):
  d=B-A;dl=d.length
@@ -172,13 +175,13 @@ def pose(t):
  def track(part):return Vector(walk[part][i])
  # The head finds the handle before the hand arrives. The hips counterbalance
  # a forward hinge, then transfer load toward the supporting left hand.
- brace=sm(1.83,2.68,t)
- reach=sm(2.04,2.89,t)*(1-sm(3.13,3.92,t))
- carry=sm(3.14,3.83,t)*(1-sm(3.80,4.66,t))
- work=sm(3.38,4.64,t)
- load=sm(4.27,4.95,t)*(1-sm(5.78,6.29,t))
- release=sm(5.97,6.66,t)
- breath=.0027*math.sin((t-.39)*math.tau/2.71)*brace
+ brace=cap('brace',t)
+ reach=cap('lean',t)*(1-cap('straight',t))
+ carry=cap('up',t)*(1-cap('down',t))
+ work=cap('work',t)
+ load=cap('load',t)*(1-cap('relax',t))
+ release=cap('release',t)
+ breath=.02*cap('base',t)[0]*work
  hip=track('hip')+U(.017*brace+.025*reach-.018*carry+.009*load-.016*release,
                     -.012*brace-.018*reach-.01*load-.012*release,
                     -.012*brace-.016*reach+.004*carry-.011*load+.004*release+breath)
@@ -196,13 +199,15 @@ def pose(t):
   orientation[name]=q
   mats[name]=neutral(name,q,pos)
   return pos
+ chest+=Vector(cap('torso',t))*work
+ hp+=Vector(cap('base',t))*(.4*work)
  hipQ=rot(hp)
  place('pelvis',hipQ,hip+hipQ@(rest['pelvis'][0]-U(0,0,.923)))
  for bone,amount in [('spine',.42),('spine1',.74),('spine2',1.)]:
   place(bone,rot(lerp(hp,chest,amount)))
- look=sm(1.17,2.33,t)
- change=sm(3.03,3.96,t)
- nod=.045*sm(5.25,5.52,t)*(1-sm(5.53,5.86,t))
+ look=cap('head',t)
+ change=cap('look',t)
+ nod=-cap('neck',t)[0]*work
  gaze=track('head')+U(-.486*look-.101*reach-.081*load-.044*change-nod+.082*release,
                        -.064*reach+.025*work,-.51*look+.092*change)
  place('neck',rot(lerp(chest,gaze,.39)))
@@ -232,17 +237,17 @@ def pose(t):
   rest_w=shoulder+swing
   air_q=rx(-1.38+1.99*swing.y)@ry(sg*1.23)@rz(math.pi/2)@palm[side]
   if right:
-   le=sm(2.08,2.94,t)
+   le=cap('right',t)
    # Clear the bench lip with the fingertips before translating over it.
    arc=math.sin(math.pi*le)
    aim=lerp(rest_w,wt,le)+U(.033,-.021,.100)*arc
-   aim.z+=.069*sm(2.29,2.57,t)*(1-sm(2.69,2.93,t))
-   wq=air_q.slerp(tq@ry(.32)@palm[side],sm(2.08,2.70,t))
+   aim.z+=.069*cap('clear',t)*(1-cap('lower',t))
+   wq=air_q.slerp(tq@ry(.32)@palm[side],cap('rotateR',t))
   else:
-   le=sm(1.87,2.68,t)
+   le=cap('left',t)
    arc=math.sin(math.pi*le)
    aim=lerp(rest_w,U(-.108,-.915,.9735),le)+U(-.027,-.046,.108)*arc
-   wq=air_q.slerp(rz(1.70)@ry(.368)@palm[side],sm(1.84,2.56,t))
+   wq=air_q.slerp(rz(1.70)@ry(.368)@palm[side],cap('rotateL',t))
   # The elbow moves on the two-bone IK circle. Bias its plane toward the
   # palm axis to avoid sideways wrist flexion during the change of heading.
   palm_axis=wq@((rest[bone('HandMiddle1')][0]-rest[bone('hand')][0]).normalized())
