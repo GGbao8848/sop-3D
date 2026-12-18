@@ -1,4 +1,4 @@
-"""Submit a self-contained V2 preview to Blender Render Server. Python 3.9+."""
+"""Submit a self-contained V5 preview to Blender Render Server. Python 3.9+."""
 import argparse
 import base64
 import json
@@ -8,7 +8,7 @@ import time
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent
-HEAD = ROOT.parent / 'ep08/stable/assets/ep07/scene/head-data.js'
+ASSETS = ROOT / 'assets'
 SHOTS = {
     'hero': ('CAM_HERO', 69, 1440),
     'top': ('CAM_OVERHEAD', 69, 460),
@@ -17,6 +17,7 @@ SHOTS = {
     'approach': (None, 125, 1440),
     'grip': (None, 190, 1440),
     'operator': (None, 325, 1440),
+    'portrait': (None, 325, 1440),
     'motion': (None, 408, 1440),
 }
 
@@ -43,35 +44,38 @@ def bundle(shot):
     build = """for obj in list(bpy.context.scene.objects):
     bpy.data.objects.remove(obj, do_unlink=True)
 """ + build[len(reset):].replace('A.samples', '18')
-    imports = """import bpy, math, json, sys, types, struct, base64, hashlib, re
+    equipment = (ROOT / 'equipment.py').read_text(encoding='utf8')
+    source = """import bpy, math, json, types, base64, tempfile
+from pathlib import Path
 from mathutils import Vector, Matrix, Quaternion
 from bpy_extras.object_utils import world_to_camera_view
+wc = types.ModuleType('workcell')
 """
-    source = imports + "wc = types.ModuleType('workcell')\n"
     source += f"exec({model!r}, wc.__dict__)\n"
-    # Use separate globals so Blender's worker and the two scripts cannot shadow one another.
-    source += f"exec({build!r}, dict(globals()))\n"
+    source += equipment + '\n'
+    source += "with tempfile.TemporaryDirectory(prefix='sop_') as tmp:\n    ASSETS = Path(tmp)\n"
+    libraries = ['equipment.blend', 'hardware.blend', 'CREDITS.md']
+    if not camera:
+        libraries.append('operator.blend')
+    # Blender loads packed data blocks eagerly. Files live only during append.
+    for name in libraries:
+        encoded = base64.b64encode((ASSETS / name).read_bytes())
+        source += f"    (ASSETS / {name!r}).write_bytes(base64.b64decode({encoded!r}))\n"
+    source += f"    exec({build!r}, dict(globals()))\n"
     if camera:
-        source += f"bpy.context.scene.camera = bpy.data.objects[{camera!r}]\n"
+        source += f"    bpy.context.scene.camera = bpy.data.objects[{camera!r}]\n"
     else:
         op = section(ROOT / 'operator_cinematic/add_cinematic_operator.py',
                      'S=bpy.context.scene; B=bpy.data', 'p=Path(A.output)')
-        op = op.replace("HD=Path(A.head_data).read_text(encoding='utf8')",
-                        'HD=' + repr(HEAD.read_text(encoding='utf8')))
-        op = op.replace("S.render.engine='BLENDER_EEVEE_NEXT'", "S.render.engine='CYCLES'")
-        op = op.replace('S.eevee.taa_render_samples=8', '')
-        op = op.replace('for fc in tool.animation_data.action.fcurves:', """
-anim = tool.animation_data
-if hasattr(anim.action, 'fcurves'):
- curves = anim.action.fcurves
-else:
- from bpy_extras.anim_utils import action_get_channelbag_for_slot
- curves = action_get_channelbag_for_slot(anim.action, anim.action_slot).fcurves
-for fc in curves:""")
-        source += f"exec({op!r}, dict(globals()))\n"
+        compile(op, '<operator>', 'exec')
+        source += f"    exec({op!r}, dict(globals()))\n"
+        if shot == 'portrait':
+            source += """    for marker in bpy.context.scene.timeline_markers:
+        marker.camera = None
+    bpy.context.scene.camera = bpy.data.objects['CAM_OPERATOR']
+"""
     source += f"bpy.context.scene.frame_set({1 if shot == 'motion' else frame})\n"
-    for block in (source, model, build, op if not camera else ''):
-        compile(block, '<workcell>', 'exec')
+    compile(build, '<workcell>', 'exec')
     return 'exec(' + repr(source) + ', {})\n'
 
 
@@ -79,7 +83,7 @@ def payload(shot):
     _, end, height = SHOTS[shot]
     motion = shot == 'motion'
     code = bundle(shot).encode()
-    return dict(name='workcell_v4_' + shot, frames=[1 if motion else end, end],
+    return dict(name='workcell_v5_' + shot, frames=[1 if motion else end, end],
                 resolution=[540, height // 2], samples=18, fps=60,
                 output='mp4' if motion else 'png',
                 source=dict(type='script', b64=base64.b64encode(code).decode()))
@@ -90,9 +94,16 @@ def main():
     parser.add_argument('--server', default=os.getenv('RENDER_SERVER'))
     parser.add_argument('--shot', choices=SHOTS, default='hero')
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--full-size', action='store_true', help='Use the original 1080px frame width')
+    parser.add_argument('--samples', type=int, default=18)
     parser.add_argument('--out', type=Path, default=Path('build/lan'))
     args = parser.parse_args()
+    if not 1 <= args.samples <= 4096:
+        parser.error('Samples must be in [1, 4096]')
     spec = payload(args.shot)
+    spec['samples'] = args.samples
+    if args.full_size:
+        spec['resolution'] = [1080, SHOTS[args.shot][2]]
     body = json.dumps(spec).encode()
     if len(body) > 200_000_000:
         raise ValueError('Upload exceeds server limit')
@@ -107,8 +118,15 @@ def main():
     def get(path, data=None):
         req = urllib.request.Request(base + path, data=data,
                                      headers={'Content-Type': 'application/json'})
-        with opener.open(req, timeout=90) as response:
-            return response.read()
+        # Reconnect on an interrupted read. A submission must never be replayed.
+        for attempt in range(3):
+            try:
+                with opener.open(req, timeout=120) as response:
+                    return response.read()
+            except (ConnectionError, TimeoutError):
+                if data is not None or attempt == 2:
+                    raise
+                time.sleep(attempt+1)
 
     print(json.loads(get('/health')))
     job = int(json.loads(get('/jobs', body))['id'])

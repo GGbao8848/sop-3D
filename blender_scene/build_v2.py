@@ -4,17 +4,18 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parent
-HEAD = ROOT.parent / 'ep08/stable/assets/ep07/scene/head-data.js'
+ASSETS = ROOT / 'assets'
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--blender', default='blender')
-    parser.add_argument('--out', type=Path, default=ROOT / 'output_v2')
+    parser.add_argument('--out', type=Path, default=ROOT / 'output_v5')
     args = parser.parse_args()
     out = args.out.resolve()
-    if not HEAD.is_file():
-        raise FileNotFoundError(HEAD)
+    for name in ('equipment.blend', 'operator.blend', 'hardware.blend', 'CREDITS.md'):
+        if not (ASSETS / name).is_file():
+            raise FileNotFoundError(ASSETS / name)
     out.mkdir(parents=True, exist_ok=False)
     base = out / 'station.blend'
     operator = out / 'operator.blend'
@@ -30,8 +31,9 @@ def main():
     run(base, 'validate_scene.py', out / 'geometry.json')
     run(base, 'check_display.py', 'base')
     run(base, 'operator_cinematic/add_cinematic_operator.py',
-        '--head-data', HEAD, '--output', operator, '--report', out / 'motion.json')
+        '--output', operator, '--report', out / 'motion.json')
     run(operator, 'check_display.py', 'operator')
+    run(operator, 'operator_cinematic/validate_cinema.py', out / 'motion.json', out / 'cinema.json')
     run(base, 'render_views.py', '--output-dir', out / 'views',
         '--frame', 69, '--scale', 50, '--samples', 18)
     subprocess.run([args.blender, '-b', str(operator), '-o', str(out / 'operator_####'),

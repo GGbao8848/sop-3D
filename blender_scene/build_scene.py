@@ -3,6 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import workcell as wc
+from equipment import Catalog
+ASSETS = Path(__file__).resolve().parent / 'assets'
 
 import argparse, json, math, sys
 import bpy
@@ -15,7 +17,9 @@ ARG.add_argument('--samples', type=int, default=48)
 A=ARG.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S=bpy.context.scene
+catalog = Catalog(ASSETS)
 S.name='SOP | Editable workcell'
+bpy.data.texts.new('CREDITS.md').write((ASSETS / 'CREDITS.md').read_text(encoding='utf8'))
 S.unit_settings.system='METRIC'
 S.unit_settings.length_unit='METERS'
 S.render.fps=wc.FPS; S.frame_start=1; S.frame_end=wc.CYCLE[-1][0]
@@ -135,8 +139,16 @@ def empty(name,p,c,mode='PLAIN_AXES',size=.1):
     o=bpy.data.objects.new(name,None);c.objects.link(o);o.location=p;o.empty_display_type=mode;o.empty_display_size=size;return o
 def curve(name,pts,r,m,c):
     d=bpy.data.curves.new(name,'CURVE');d.dimensions='3D';d.resolution_u=16;d.bevel_resolution=4;d.bevel_depth=r
+    # Short tangent handles keep cables on the floor and inside the raceway.
     sp=d.splines.new('BEZIER');sp.bezier_points.add(len(pts)-1)
-    for p,q in zip(sp.bezier_points,pts):p.co=q;p.handle_left_type='AUTO';p.handle_right_type='AUTO'
+    for i,(p,co) in enumerate(zip(sp.bezier_points,pts)):
+        p.co=co
+        before=Vector(pts[max(0,i-1)])
+        after=Vector(pts[min(len(pts)-1,i+1)])
+        length=min(.035,(p.co-before).length/3,(after-p.co).length/3)
+        tangent=(after-before).normalized()*length
+        p.handle_left_type='FREE';p.handle_right_type='FREE'
+        p.handle_left=p.co-tangent;p.handle_right=p.co+tangent
     o=bpy.data.objects.new(name,d);c.objects.link(o);d.materials.append(m);return o
 def text(name,word,p,sz,c,m,rot=None):
     d=bpy.data.curves.new(name,'FONT');d.body=word;d.size=sz;d.extrude=0;d.align_x='LEFT'
@@ -165,6 +177,43 @@ box('Rear floor safety line',(0,1.68,-.001),(9.5,.045,.006),studio,stripe,.002)
 for i in range(15):
     box('Apron safety marking',(-1.6+i*.23,-1.94,.001),(.117,.045,.005),studio,stripe,.001,(0,0,.26))
 scene_panel=box('Steel acoustic wall band',(0,2.923,2.53),(15.65,.038,.14),studio,sill,.008)
+# BoltFactory geometry, dimensioned from the contact face downwards.
+with bpy.data.libraries.load(str(ASSETS / 'hardware.blend')) as (_, loaded):
+    loaded.collections=['Hardware']
+hardware=loaded.collections[0].objects
+def bolt(name,kind,p,diameter,height,col,material):
+    o=hardware[kind].copy()
+    o.name=name
+    col.objects.link(o)
+    lo,hi=[Vector(map(fn,zip(*(v.co for v in o.data.vertices)))) for fn in (min,max)]
+    s=diameter/(hi.x-lo.x)
+    o.scale=(s,s,height/(hi.z-lo.z))
+    o.location=Vector(p)-Vector((0,0,hi.z*o.scale.z))
+    if not o.data.materials:o.data.materials.append(material)
+    o.material_slots[0].link='OBJECT'
+    o.material_slots[0].material=material
+    return o
+
+def part(kind, title, center, scale, col, material, rotation=(0,0,0)):
+    o=hardware[kind].copy()
+    col.objects.link(o)
+    o.name=title
+    o.location=center
+    o.scale=scale
+    o.rotation_euler=rotation
+    if not o.data.materials:o.data.materials.append(material)
+    o.material_slots[0].link='OBJECT'
+    o.material_slots[0].material=material
+    return o
+
+def rail(title, start, end, width, col, material):
+    span=Vector(end)-Vector(start)
+    o=part('V-slot',title,Vector(start)+span/2,
+           (width/20,span.length/50,width/20),col,material)
+    o.rotation_mode='QUATERNION'
+    o.rotation_quaternion=Vector((0,1,0)).rotation_difference(span.normalized())
+    return o
+
 # Preserve EP08 workbench and independent desk footprints (illustrative dimensions).
 def table(name,x,y,w,d,z,tc,m):
     top=box(name+' tabletop',(x,y,z-.029),(w,d,.058),tc,m,.014)
@@ -172,18 +221,15 @@ def table(name,x,y,w,d,z,tc,m):
     for s in (-1,1):
         for v in (-1,1):
             a=x+s*(w/2-.073);b=y+v*(d/2-.079)
-            beam(name+' aluminum post',(a,b,.04),(a,b,z-.070),.062,tc,steel)
+            rail(name+' aluminum post',(a,b,.04),(a,b,z-.070),.062,tc,steel)
             for zz in (.19,z-.12):
                 box(name+' bracket',(a,b,zz),(.082,.082,.046),tc,darkSteel,.005)
                 cyl(name+' flush leg bolt',(a,b,zz+.024),.015,.008,tc,lightSteel,6)
-            for xx in (-1,1):
-                box(name+' aluminum slot',(a+xx*.0317,b,(z-.04)*.5),(.0015,.009,z-.17),tc,darkSteel,.0002)
-                box(name+' aluminum slot',(a,b+xx*.0317,(z-.04)*.5),(.009,.0015,z-.17),tc,darkSteel,.0002)
             cyl(name+' anti-vibration foot',(a,b,.019),.051,.036,tc,graph,32)
             cyl(name+' leveling screw',(a,b,.043),.018,.014,tc,lightSteel,24)
         for zz in (.18,z-.11):
-            beam(name+' long brace',(x-w/2+.070,y+s*(d/2-.084),zz),(x+w/2-.070,y+s*(d/2-.084),zz),.045,tc,steel)
-            beam(name+' side brace',(x+s*(w/2-.028),y-d/2+.095,zz),(x+s*(w/2-.028),y+d/2-.095,zz),.044,tc,steel)
+            rail(name+' long brace',(x-w/2+.070,y+s*(d/2-.084),zz),(x+w/2-.070,y+s*(d/2-.084),zz),.045,tc,steel)
+            rail(name+' side brace',(x+s*(w/2-.028),y-d/2+.095,zz),(x+s*(w/2-.028),y+d/2-.095,zz),.044,tc,steel)
     return top
 table('Workcell',0,0,3,1.7,.86,bench,green)
 box('Ventilated fixture shelf',(0,.025,.231),(2.80,1.35,.029),bench,darkSteel,.008)
@@ -191,33 +237,29 @@ for i in range(5):
     box('Shelf anti-slip rail',(0,-.46+i*.21,.253),(2.64,.019,.012),bench,graph,.004)
 for x in (-1.42,1.42):
     box('Side scratch guard',(x,-.844,.795),(.09,.022,.029),bench,darkSteel,.003)
-table('Independent console',2.552,-.033,1.34,.745,.780,desk,gray)
+catalog.place('metal_office_desk', desk, (2.552,-.033,.390), (1.34,.745,.780), title='Independent console')
 # Camera stand, x 0.15 and x -3.55, matching the EP08 side relative to the worker.
 for x in (-1.40,1.40):
-    beam('Slotted gantry prime rail',(x,.72,.82),(x,.72,2.36),.066,mount,darkSteel)
+    rail('Slotted gantry prime rail',(x,.72,.82),(x,.72,2.36),.066,mount,darkSteel)
     box('Gantry lock shoe',(x,.72,.884),(.15,.17,.047),mount,steel,.009)
-    box('Vertical gantry groove',(x,.681,1.62),(.010,.008,1.38),mount,carbon,.001)
+    direction=1 if x<0 else -1
+    part('Bracket','Camera rail corner',(x+direction*.062,.72,2.285),(.003,)*3,
+         mount,steel,(0,math.pi,direction*math.pi/2))
     for a in (-1,1):cyl('Gantry fastening bolt',(x+a*.043,.735,.912),.012,.012,mount,lightSteel,6)
-beam('Full-span camera gantry',(-1.46,.72,2.35),(1.46,.72,2.35),.071,mount,darkSteel)
-box('Visible crossbeam insert',(0,.681,2.352),(2.75,.008,.013),mount,steel,.002)
-beam('Cantilever to overhead lens',(.15,.72,2.35),(.15,.05,2.35),.051,mount,darkSteel)
+rail('Full-span camera gantry',(-1.46,.72,2.35),(1.46,.72,2.35),.071,mount,darkSteel)
+rail('Cantilever to overhead lens',(.15,.72,2.35),(.15,.05,2.35),.051,mount,darkSteel)
 box('Lens drop bracket',(.15,.045,2.28),(.047,.09,.11),mount,steel)
 def camera_prop(name,pos,axis):
-    origin=Vector(pos);n=Vector(axis).normalized();r=empty(name+' · body rig',pos,mount,size=.055)
-    r.rotation_mode='QUATERNION';r.rotation_quaternion=n.to_track_quat('-Z','Y')
-    h=box(name+' alloy housing',(0,0,.024),(.144,.103,.119),mount,carbon,.014);assign(h,r)
-    assign(box(name+' weather cap',(0,.042,.038),(.152,.031,.134),mount,darkSteel,.009),r)
-    assign(cyl(name+' focusing collar',(0,0,-.049),.038,.037,mount,steel,48),r)
-    assign(ring(name+' black zoom ring',(0,0,-.068),.038,.007,.019,mount,graph),r)
-    assign(cyl(name+' optical lens',(0,0,-.078),.028,.005,mount,lensglass,48),r)
-    assign(box(name+' indicator',(0,.050,-.043),(.014,.004,.004),mount,switchled,.002),r)
+    r=catalog.place('security_camera_02', mount, pos, (.103,.190,.108), title=name+' · body rig')
+    r.rotation_mode='QUATERNION'
+    r.rotation_quaternion=Vector(axis).to_track_quat('-Y','Z')
     return r
 oc=(.15,.06,2.233)
-sc=(-3.55,.03,1.85)
+sc=(-3.585,.03,1.916)
 camera_prop('CAM 01 · overhead',oc,(0,-.060,-1))
 for ang in (0,math.tau/3,math.tau*2/3):
     beam('Side stand protected leg',(-3.61,0,.10),(-3.61+.36*math.cos(ang),.36*math.sin(ang),.034),.037,mount,darkSteel)
-beam('CAM02 independent riser',(-3.61,.03,.08),(-3.61,.03,1.87),.046,mount,darkSteel)
+rail('CAM02 independent riser',(-3.61,.03,.08),(-3.61,.03,1.87),.046,mount,darkSteel)
 box('Mast camera mount',(-3.614,.03,1.874),(.17,.13,.029),mount,steel)
 camera_prop('CAM 02 · side',sc,(1,-.08,-.20))
 # Fictional workpiece: no original manufacturing CAD. Real through-holes, staggered studs.
@@ -249,19 +291,16 @@ for i, (name, xyz) in enumerate(wc.TARGETS.items(), 1):
     target[name] = r
     cyl(name+' welded seat',(x,y,.930),.023,.014,plate,darkSteel)
     cyl(name+' machined silver seat',(x,y,.941),.020,.013,plate,lightSteel)
-    cyl(name+' silver stud',(x,y,.953),.011,.028,plate,lightSteel,32)
-    cyl(name+' silver hex cap',(x,y,.971),.015,.010,plate,lightSteel,6,.0025)
-    for k in range(3):
-        ring(name+' thread groove',(x,y,.946+k*.006),.0123,.0013,.0017,plate,steel,16)
+    bolt(name+' silver hex cap','Hex bolt',(x,y,.976),.030,.031,plate,lightSteel)
 for i,(x,y) in enumerate(O2,1):
     y+=off[1];n=f'D{i:02}'
     cyl(n+' dark base',(x,y,.935),.019,.015,plate,carbon,20)
-    cyl(n+' dummy screw',(x,y,.956),.013,.029,plate,graph,6)
+    bolt(n+' dummy screw','Socket cap',(x,y,.970),.026,.033,plate,graph)
 for n,x in enumerate((-1.09,1.12),1):
     y=-.163
     box(f'Clamp {n} track bed',(x,y,.889),(.24,.191,.054),fix,darkSteel)
     for d in (-.066,.066):
-        cyl('Clamp mounting bolt',(x+d,y,.925),.014,.012,fix,lightSteel,6)
+        bolt('Clamp mounting bolt','Socket cap',(x+d,y,.929),.024,.030,fix,lightSteel)
     box('Clamp tower',(x,y,.965),(.099,.104,.098),fix,carbon)
     p=empty(f'Clamp {n} pivot',(x,y,1.007),fix,size=.035)
     xe=.071 if x<0 else -.071
@@ -286,47 +325,52 @@ for z in [.158+i*.017 for i in range(12)]:
     box('PC intake grille',(2.454,-.188,z),(.171,.006,.006),desk,darkSteel,.002)
 box('PC power indicator',(2.501,-.191,.410),(.035,.004,.008),desk,ink,.002)
 box('PC trolley / raised pad',(2.454,.034,.025),(.31,.49,.031),desk,graph)
-box('Monitor pedestal',(2.296,.207,.795),(.278,.183,.020),desk,carbon)
-beam('Monitor upright',(2.296,.255,.813),(2.296,.255,1.060),.052,desk,darkSteel)
-box('Monitor single bezel',(2.296,.228,1.158),(.554,.048,.318),desk,carbon,.014)
-box('Monitor screen',(2.296,.200,1.159),(.516,.006,.270),desk,screen,.006)
+def console_device(key, center, dimensions):
+    root = catalog.place(key, desk, center, dimensions)
+    body = root.children[0]
+    body.data.materials[0]=carbon
+    if key in ('computerScreen','laptop'):
+        body.data.materials[1]=screen
+        if key=='laptop':
+            body.data.materials[2]=darkSteel
+        # Place UI on the actual sloped display surface in the imported mesh.
+        panel = [face for face in body.data.polygons if face.material_index==1]
+        corners = {i for f in panel for i in f.vertices}
+        pts = [body.matrix_basis @ body.data.vertices[i].co for i in corners]
+        middle = sum(pts, Vector()) / len(pts)
+        basis = body.matrix_basis.to_3x3().inverted().transposed()
+        normal = (basis @ panel[0].normal).normalized()
+        ui = assign(empty(key+' UI',middle+.002*normal,desk,size=.01),root)
+        ui.rotation_mode='QUATERNION'
+        ui.rotation_quaternion=normal.to_track_quat('-Y','Z')
+        return ui
+
+monitor=console_device('computerScreen',(2.296,.205,1.003),(.564,.159,.446))
+console_device('computerKeyboard',(2.236,-.142,.793),(.426,.161,.025))
+console_device('computerMouse',(2.529,-.155,.799),(.068,.115,.037))
 txrot=(math.pi/2,0,0)
-text('Inference monitor title','INSPECTION / DEMO',(2.065,.195,1.249),.029,desk,ink,txrot)
+assign(text('Inference monitor title','INSPECTION / DEMO',(-.219,-.002,.092),.028,desk,ink,txrot),monitor)
 indicators = collection('11_Inspection_Feedback')
 for i, (name, xyz) in enumerate(wc.TARGETS.items()):
     signal = mat('Indicator ' + name, '183542', emission=1.35)
     x, y, _ = xyz
     ring(name + ' registration', (x, y, .927), .030, .004, .002, indicators, signal)
-    u, v = 2.098 + (i % 6)*.079, 1.177 - (i // 6)*.079
-    box(name + ' tile', (u, .193, v), (.068, .004, .057), indicators, signal, .001)
-    text(name + ' label', name, (u-.024, .189, v-.009), .024, indicators, lightSteel, txrot)
-box('Laptop keyboard body',(2.812,-.214,.796),(.403,.272,.025),desk,darkSteel,.012)
-for j in range(5):
-    for i in range(11):
-        if j==4 and 3<i<7:continue
-        box('Laptop key',(2.666+i*.029,-.172+j*.029,.813),(.023,.021,.004),desk,carbon,.002)
-box('Laptop spacebar',(2.813,-.056,.813),(.101,.020,.004),desk,carbon,.002)
-box('Laptop trackpad',(2.812,-.283,.811),(.112,.032,.003),desk,gray,.004)
-lid=empty('Laptop hinge',(2.812,-.079,.810),desk,size=.03)
-lid.rotation_euler.x=math.radians(-10)
-assign(box('Laptop lid',(0,0,.12),(.407,.021,.245),desk,carbon,.011),lid)
-assign(box('Laptop screen',(0,-.014,.125),(.378,.004,.212),desk,screen,.003),lid)
-assign(text('Laptop UI title','REVIEW / SIMULATED',(-.166,-.017,.19),.022,desk,ink,txrot),lid)
-for k,w in enumerate((.244,.135,.252)):assign(box('Laptop note row',(-.16+w/2,-.019,.154-k*.034),(w,.003,.007),desk,ink,.001),lid)
+    u, v = -.197 + (i % 6)*.079, .021 - (i // 6)*.079
+    assign(box(name + ' tile', (u, -.003, v), (.068, .004, .057), indicators, signal, .001),monitor)
+    assign(text(name + ' label', name, (u-.024, -.006, v-.009), .024, indicators, lightSteel, txrot),monitor)
+lid=console_device('laptop',(2.839,-.168,.903),(.40,.36,.246))
+assign(text('Laptop UI title','REVIEW / SIMULATED',(-.154,-.003,.055),.021,desk,ink,txrot),lid)
+for k,w in enumerate((.244,.135,.252)):
+    assign(box('Laptop note row',(-.15+w/2,-.003,.019-k*.032),(w,.003,.007),desk,ink,.001),lid)
 sx,sy,sz=2.970,.245,.810
 box('Four-port PoE switch',(sx,sy,sz),(.221,.123,.053),desk,carbon,.007)
 port=[]
 for i in range(4):
     xx=sx-.079+i*.049
-    box(f'Port {i+1}',(xx,sy+.062,sz),(.030,.005,.021),desk,graph,.002)
+    part('RJ45',f'Port {i+1}',(xx,sy+.050,sz),(.0018,)*3,desk,steel,(0,0,math.pi/2))
     box(f'Link lamp {i+1}',(xx,sy-.062,sz+.010),(.014,.003,.004),desk,switchled,.001)
     port.append((xx,sy+.068,sz))
-seat=(2.788,-.853)
-cyl('Console stool seat',(*seat,.470),.215,.059,desk,graph,52,.015)
-for dx in (-.14,.14):
-    for dy in (-.14,.14):
-        beam('Stool leg',(seat[0]+dx*1.15,seat[1]+dy*1.15,.025),(seat[0]+dx,seat[1]+dy,.444),.032,desk,darkSteel,.003)
-beam('Stool reinforcement',(2.616,-.704,.218),(2.958,-.703,.218),.026,desk,darkSteel,.005)
+catalog.place('metal_stool_01',desk,(2.788,-.853,.25),(.363,.365,.50),title='Console stool')
 # Four separately editable protected runs; no loop in the clear gap.
 for i,(name,path) in enumerate([
  ('Notebook',[port[0],(2.842,.365,.804),(2.843,.306,.801),(2.686,.012,.803),(2.618,-.191,.797)]),
@@ -411,30 +455,27 @@ for bay in range(-5, 6):
             rod('Panel anchor', (x+dx, 2.809, z), (x+dx, 2.822, z), .014, architecture, darkSteel, 12)
     for i in range(7):
         box('Return grille', (x, 2.81, 2.24+i*.032), (.89, .028, .012), architecture, trim, .003)
-for x in (-3.78, 0, 3.78):
+for x in (0, 3.78):
     box('Bay header', (x, 2.774, 1.85), (1.11, .06, .38), architecture, trim)
     text('Bay code', 'QC   /   %02d' % (int(x/3.78)+2), (x-.45, 2.739, 1.77), .193, architecture, ink, face)
 for y in (.82, 2.45):
     box('Suspended bus', (0, y, 3.12), (12, .13, .11), architecture, trim)
     for x in range(-5, 6, 2):
-        box('Linear diffuser', (x, y, 3.06), (1.88, .105, .02), architecture, diffuser)
+        catalog.place('mounted_fluorescent_lights', architecture, (x,y,3.03),(1.88,.105,.076))
+        box('Lamp emission', (x, y, 2.991), (1.79, .049, .005), architecture, diffuser, .002)
         rod('Suspension', (x, y, 3.16), (x, y, 4), .008, architecture, steel)
-# Flush drawer cassette mounted behind the front extrusion.
-for side_x in (-1.05, 1.05):
-    box('Tool cassette', (side_x, -.44, .527), (.59, .56, .35), bench, trim)
-    for row in range(3):
-        z = .419 + row*.107
-        box('Drawer front', (side_x, -.729, z), (.566, .026, .098), bench, enamel, .005)
-        box('Recessed pull', (side_x, -.746, z+.018), (.279, .012, .026), bench, trim, .003)
-        box('Index tab', (side_x-.235, -.745, z), (.035, .007, .054), bench, stripe, .002)
-
+# Parts staging beneath the work surface, outside the operator's knee space.
+for x in (-.99,.99):
+    catalog.place('metal_tool_chest',bench,(x,-.517,.503),(.628,.35,.478))
+for x in (-.41,0,.41):
+    catalog.place('industrial_pastic_container',bench,(x,-.452,.4),(.318,.438,.272))
 # Return wall closes the open side of the set. The glazing sits behind the mullions.
 shell = collection('12_Bay_Structure')
 glass = mat('North light / frosted glass', '94BBD0', .16, .28, emission=.62)
 paint = mat('Blue grey machinery paint', '405A68', .26, .38, .04)
 gasket = mat('Graphite rubber', '182329', .02, .73)
-box('Return wall', (-5.78, -.68, 2.65), (.18, 7.28, 5.32), shell, wall, .015)
-for i in range(5):
+box('Return wall', (-5.78, -4.18, 2.65), (.18, 14.28, 5.32), shell, wall, .015)
+for i in range(10):
     y = 2.10 - 1.40*i
     box('Insulated spandrel', (-5.65,y,.62), (.12,1.38,1.18), shell, paint)
     box('Service window', (-5.66,y,2.15), (.04,1.32,1.79), shell, glass)
@@ -447,7 +488,8 @@ for x in (-5.46,-2.52,1.26,5.04):
     box('Column base', (x,2.63,.075), (.34,.39,.15), shell, trim)
     for z in (.27,.43):
         box('Column guard band', (x,2.63,z), (.19,.24,.078), shell, stripe)
-    box('Roof bearer', (x,-.22,4.17), (.145,6.01,.24), shell, paint)
+    # Keep the roof steel above the camera path.
+    box('Roof bearer', (x,-.22,4.86), (.145,6.01,.24), shell, paint)
 for y in (.82,2.45):
     box('Hanger support', (0,y,4.0), (11.42,.11,.10), shell, steel)
 # Segmented cable covers behind the two stations.
@@ -460,7 +502,7 @@ for i in range(10):
 # Braced, slotted camera portal with separate caps, slide carriage and cable clips.
 for sign in (-1,1):
     x = sign*1.40
-    beam('Portal diagonal', (x,.72,2.035), (x-sign*.31,.72,2.35), .039, mount, steel)
+    rail('Portal diagonal', (x,.72,2.035), (x-sign*.31,.72,2.35), .039, mount, steel)
     box('Corner gusset', (x,.675,2.33), (.109,.016,.128), mount, paint, .005)
     for z in (2.30,2.36):
         rod('Gusset nut', (x,.652,z), (x,.671,z), .012,mount,lightSteel,6)
@@ -478,6 +520,25 @@ for side_x in (-1.40,1.40):
 box('Station ID plate', (-.91,-.852,.825), (.58,.009,.054), bench, trim, .003)
 text('Station ID', 'QC  02    /    INSPECTION', (-1.17,-.859,.812), .032, bench, ink, face)
 
+stores = collection('14_Shared_workshop_equipment',d='Poly Haven workshop storage and maintenance equipment')
+for x in (-4.54, -3.43):
+    catalog.place('steel_frame_shelves_01',stores,(x,2.39,1.071),(1.096,.502,2.142))
+    for level, z in enumerate((.135,.640,1.147,1.653)):
+        for index in range((3,2,3,1)[level] if x<-4 else (2,3,1,2)[level]):
+            catalog.place('industrial_pastic_container',stores,(x-.33+index*.33,2.39,z+.127),(.294,.413,.254))
+catalog.place('tool_cart',stores,(-4.88,-1.26,.47),(1.26,.74,.94),angle=math.pi/2)
+catalog.place('metal_tool_chest',stores,(-4.93,-.92,1.177),(.52,.33,.47),angle=math.pi/2)
+catalog.place('korean_fire_extinguisher_01',stores,(-2.22,2.35,.33),(.28,.367,.66))
+catalog.place('power_box_01',stores,(-1.63,2.506,1.535),(.50,.414,.537))
+catalog.place('clipboard',stores,(-1.024,.276,.883),(.229,.337,.042),angle=.10)
+catalog.place('combination_wrench',stores,(-.72,.283,.872),(.049,.287,.020),angle=-.22)
+ratchet=catalog.place('ratchet_wrench',stores,(-.604,.282,.883),(.044,.043,.246))
+ratchet.rotation_euler.x=-math.pi/2
+for i in range(7):
+    catalog.place('modular_airduct_rectangular_01',shell,(-5.4+i*1.8,2.40,3.53),
+                  (.56,1.8,.44), piece='tripple', angle=math.pi/2)
+for x in (-3.6,0,3.6):
+    catalog.place('modular_airduct_rectangular_01',shell,(x,2.11,3.53),(.48,.055,.345),piece='vent_02')
 # Registration anchors for the existing editing/compositing workflow.
 empty('Operator A · right-hand entry',(-.45,-1.15,.85),rigs,size=.06)
 empty('Operator B · right-hand entry',(.56,-1.15,.85),rigs,size=.06)
@@ -488,9 +549,9 @@ def picture_cam(name,p,t,l=50,ortho=None):
     d.lens=l;d.sensor_fit='HORIZONTAL';d.sensor_width=36;d.clip_start=.025;d.clip_end=100
     if ortho:d.type='ORTHO';d.ortho_scale=ortho
     return o
-hero=picture_cam('CAM_HERO',(6.65,-4.20,4.80),(.76,.12,1.02),59)
+hero=picture_cam('CAM_HERO',(6.65,-4.20,4.12),(.76,.12,1.02),54)
 over=picture_cam('CAM_OVERHEAD',(.015,-.356,2.124),(.015,-.356,.87),36,2.40)
-side=picture_cam('CAM_SIDE',(-3.48,-.036,1.82),(-.24,-.558,1.000),59)
+side=picture_cam('CAM_SIDE',(-3.46,-.036,1.82),(-.24,-.558,1.000),59)
 detail=picture_cam('CAM_TOOL_BUTTON',(-.93,-1.42,1.48),(-.22,-.58,1.064),65)
 S.camera=hero
 def lamp(name,p,t,e,col,ss,sh=None):

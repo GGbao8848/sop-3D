@@ -1,3 +1,5 @@
+V5 模型的来源与协议见 [CREDITS.md](../assets/CREDITS.md)。以下记录仅适用于本目录中原有的历史工程。
+
 # 资产出处与范围
 
 - 工位、工件和工具是本系列既有虚构资产，继承分支中的 `blender_scene/sop_workcell.blend`。无工厂照片、现场画面或真实工件图纸。
