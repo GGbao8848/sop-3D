@@ -4,6 +4,10 @@ All units in metres; operator faces +Y. The existing workcell is not remeshed.
 """
 import argparse,base64,hashlib,json,math,re,struct,sys
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import workcell as wc
+
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 from bpy_extras.object_utils import world_to_camera_view
@@ -281,7 +285,7 @@ for n in ('Yellow vertical | socket origin',):
   # Keep the backdrop asset accessible but remove overlap with the new pickup station.
   q.location=U(-.90,-.790,.905)
 # Parent-base action pose set. Tool begins horizontal in the fixed pickup zone.
-park=U(.335,-.785,.859); dock=Vector(B.objects['P09'].location);dock.z=.972
+park=U(.335,-.785,.859); dock=Vector(B.objects[wc.OPERATOR_POINT].location);dock.z=wc.SOCKET_Z
 wrist_local=U(0,-.335,.148)
 mark=U(.26,-1.112,0)
 def saddle(x):
@@ -460,7 +464,7 @@ GRAB=192
 grabm,_,grpos,gryaw,_,_,_,_=pose((GRAB-1)/60)
 F=[]
 for frame in range(1,S.frame_end+1):
- t=(frame-1)/60
+ t=(frame-1)/wc.FPS
  mats,wrpos,tp,theta,e,ws,ks,an=pose(t)
  apply_pose(mats,frame)
  tool.location=tp if frame<GRAB else grpos;tool.rotation_mode='XYZ';tool.rotation_euler=(0,0,theta if frame<GRAB else gryaw)
@@ -483,6 +487,12 @@ for frame in range(1,S.frame_end+1):
     keys['Press'].value=grasp*press;keys['Press'].keyframe_insert(data_path='value',frame=frame)
  reach_err=(ws['R']-wrpos).length if t>3.035 else 0.
  F.append({'f':frame,'t':round(t,5),'wrist_grip_error_m':round(reach_err,6),'socket_xy_m':[round(tp.x,6),round(tp.y,6)],'socket_z_m':round(tp.z,6),'tool_yaw_deg':round(math.degrees(theta),6),'switch':round(press,6),'lamp':round(lamp,6),'knees_y':[round(ks[x].y,5) for x in ('R','L')],'feet':{x:[round(a,6) for a in an[x]] for x in ('R','L')},'limits':{k:round(v,6) for k,v in e.items()}})
+if B.materials.get('Indicator ' + wc.OPERATOR_POINT):
+ frame_ok = next(row['f'] for row in F if wc.confirmed(
+     wc.OPERATOR_POINT, (*row['socket_xy_m'], row['socket_z_m']), row['lamp']))
+ wc.bind_display(B, wc.OPERATOR_POINT, frame_ok)
+ tool['selection'] = wc.OPERATOR_POINT
+ S.timeline_markers.new('CONFIRM ' + wc.OPERATOR_POINT, frame=frame_ok)
 # Strong anchors for downstream reuse. Record all operating frame measurements separately.
 con=tool.constraints.new('CHILD_OF');con.name='Right glove grip | preserve world pose'
 con.target=rig;con.subtarget='hand.R';con.inverse_matrix=grabm['hand.R'].inverted()
@@ -522,7 +532,7 @@ scene_loc=S.camera.name
 bpy.context.preferences.filepaths.save_version=0
 p=Path(A.output).resolve();p.parent.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(p),compress=True)
-r={'mode':'cinematic; native Child Of tool hand-off','blender':bpy.app.version_string,'duration_s_at_60':S.frame_end/60,'fps':60,'bones':len(rig.data.bones),'gait_procedural':'two fixed stance tracks, curved swing,'+scene_loc,'latest_target':'P09','native_camera_markers':[1,191],
+r={'mode':'cinematic; native Child Of tool hand-off','blender':bpy.app.version_string,'duration_s_at_60':S.frame_end/60,'fps':60,'bones':len(rig.data.bones),'gait_procedural':'two fixed stance tracks, curved swing,'+scene_loc,'latest_target':wc.OPERATOR_POINT,'native_camera_markers':[1,191],
    'head_data_sha256':hashlib.sha256(HD.encode()).hexdigest(),'all_frame_measurements':F}
 Path(A.report).write_text(json.dumps(r,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print('NATIVE_ACTOR_READY',len(rig.data.bones),len(C.objects),str(p),max(f['wrist_grip_error_m'] for f in F),flush=True)
