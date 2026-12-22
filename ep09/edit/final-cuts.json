@@ -1,0 +1,218 @@
+[
+  {
+    "chapter": "开场",
+    "shot": "全站",
+    "source": "base",
+    "a": 0,
+    "b": 270,
+    "final_in": 0,
+    "final_out": 270
+  },
+  {
+    "chapter": "开场",
+    "shot": "操作",
+    "source": "intro",
+    "a": 396,
+    "b": 864,
+    "final_in": 270,
+    "final_out": 738
+  },
+  {
+    "chapter": "开场",
+    "shot": "两桌",
+    "source": "base",
+    "a": 480,
+    "b": 693,
+    "final_in": 738,
+    "final_out": 951
+  },
+  {
+    "chapter": "开场",
+    "shot": "右桌与工位",
+    "source": "intro",
+    "a": 0,
+    "b": 360,
+    "final_in": 951,
+    "final_out": 1311
+  },
+  {
+    "chapter": "开场",
+    "shot": "全貌",
+    "source": "base",
+    "a": 270,
+    "b": 450,
+    "final_in": 1311,
+    "final_out": 1491
+  },
+  {
+    "chapter": "开场",
+    "shot": "双路",
+    "source": "base",
+    "a": 728,
+    "b": 1020,
+    "final_in": 1491,
+    "final_out": 1783
+  },
+  {
+    "chapter": "挡条",
+    "shot": "工位",
+    "source": "base",
+    "a": 1020,
+    "b": 1200,
+    "final_in": 1783,
+    "final_out": 1963
+  },
+  {
+    "chapter": "挡条",
+    "shot": "夹持",
+    "source": "base",
+    "a": 1380,
+    "b": 1680,
+    "final_in": 1963,
+    "final_out": 2263
+  },
+  {
+    "chapter": "挡条",
+    "shot": "无遮/有条",
+    "source": "base",
+    "a": 1740,
+    "b": 2207,
+    "final_in": 2263,
+    "final_out": 2730
+  },
+  {
+    "chapter": "挡条",
+    "shot": "实体及顶摄",
+    "source": "base",
+    "a": 2220,
+    "b": 2640,
+    "final_in": 2730,
+    "final_out": 3150
+  },
+  {
+    "chapter": "相机",
+    "shot": "顶摄连续滑动",
+    "source": "base",
+    "a": 2640,
+    "b": 3309,
+    "final_in": 3150,
+    "final_out": 3819
+  },
+  {
+    "chapter": "相机",
+    "shot": "侧摄连续滑动",
+    "source": "base",
+    "a": 3930,
+    "b": 5125,
+    "final_in": 3819,
+    "final_out": 5014
+  },
+  {
+    "chapter": "背景",
+    "shot": "绿台",
+    "source": "base",
+    "a": 5220,
+    "b": 5484,
+    "final_in": 5014,
+    "final_out": 5278
+  },
+  {
+    "chapter": "背景",
+    "shot": "换背景",
+    "source": "base",
+    "a": 6060,
+    "b": 6200,
+    "final_in": 5278,
+    "final_out": 5418
+  },
+  {
+    "chapter": "背景",
+    "shot": "空台",
+    "source": "base",
+    "a": 5520,
+    "b": 6060,
+    "final_in": 5418,
+    "final_out": 5958
+  },
+  {
+    "chapter": "背景",
+    "shot": "下一轮",
+    "source": "base",
+    "a": 6228,
+    "b": 6433,
+    "final_in": 5958,
+    "final_out": 6163
+  },
+  {
+    "chapter": "背景",
+    "shot": "灰台持工具",
+    "source": "background",
+    "a": 0,
+    "b": 202,
+    "final_in": 6163,
+    "final_out": 6365
+  },
+  {
+    "chapter": "背景",
+    "shot": "握姿",
+    "source": "base",
+    "a": 6480,
+    "b": 6837,
+    "final_in": 6365,
+    "final_out": 6722
+  },
+  {
+    "chapter": "红灯",
+    "shot": "侧摄机位",
+    "source": "base",
+    "a": 6840,
+    "b": 7014,
+    "final_in": 6722,
+    "final_out": 6896
+  },
+  {
+    "chapter": "红灯",
+    "shot": "亮灯与动作",
+    "source": "base",
+    "a": 7200,
+    "b": 8540,
+    "final_in": 6896,
+    "final_out": 8236
+  },
+  {
+    "chapter": "现场",
+    "shot": "双路",
+    "source": "base",
+    "a": 8880,
+    "b": 9096,
+    "final_in": 8236,
+    "final_out": 8452
+  },
+  {
+    "chapter": "现场",
+    "shot": "工具",
+    "source": "base",
+    "a": 8580,
+    "b": 8850,
+    "final_in": 8452,
+    "final_out": 8722
+  },
+  {
+    "chapter": "现场",
+    "shot": "台面及角度",
+    "source": "end",
+    "a": 0,
+    "b": 433,
+    "final_in": 8722,
+    "final_out": 9155
+  },
+  {
+    "chapter": "现场",
+    "shot": "全站收尾",
+    "source": "base",
+    "a": 9120,
+    "b": 9360,
+    "final_in": 9155,
+    "final_out": 9395
+  }
+]

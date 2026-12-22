@@ -1,0 +1,9 @@
+{
+  "path": "scene/operator.js",
+  "role": "Only the live operator mesh/pose imported by EP09 scene/scene.js, not an old scene entry",
+  "sha256": "e2e3c9c51d3f68c9e20de99c110748753e874e309d19aa75465bd8ba04e51659",
+  "git_blob": "1574f7445f593b4ef2460de1cbda9de5d71ed0d3",
+  "commit": "01bd27de2e354c831372b2bf50ca24a713f19166",
+  "repository": "GGbao8848/sop-3D",
+  "source_path": "ep04/operator.js"
+}

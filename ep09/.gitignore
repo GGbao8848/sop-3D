@@ -1,0 +1,11 @@
+scene/node_modules/
+scene/.assembly.mjs
+scene/.native.mjs
+scene/package.json
+native/node_modules/
+output/
+__pycache__/
+*.wav
+*.mp4
+*.srt
+scene/operator.js

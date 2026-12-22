@@ -1,0 +1,21 @@
+{
+  "episode": "EP09",
+  "source": "approved final 1080 square, 9395 native frames",
+  "asset_origin": {
+    "repo": "GGbao8848/sop-3D",
+    "ep07_commit": "ec5dc31b2652c743c462fa7bf1a03624a163810f",
+    "remote_rig_blob": "5754da0807fcb9d28991b8d84b75b1cc6488b23d",
+    "ep08_archived_path": "scene_source/assets/ep07_weak/remote_rig.js",
+    "published_part": "the exact buildRemote assembly; old release-only shot helpers removed"
+  },
+  "publications_excluded": [
+    "recorded voice",
+    "dialogue transcripts",
+    "production images",
+    "inference weights",
+    "private test records"
+  ],
+  "retained_cut_ranges": 24,
+  "rendered_frame_count": 9395,
+  "default_entry": "python run.py"
+}
